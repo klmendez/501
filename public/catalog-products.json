@@ -1,5 +1,438 @@
 [
   {
+    "id": 1101,
+    "name": "Camiseta Jordan 23",
+    "reference": "501-CAM-101",
+    "brand": "Jordan",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/101-camiseta-jordan-23-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/101-camiseta-jordan-23-portada.webp",
+      "/productos-501/camisetas-diciembre/101-camiseta-jordan-23-real-1.webp",
+      "/productos-501/camisetas-diciembre/101-camiseta-jordan-23-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Blanco"
+    ],
+    "description": "Fotografía en blanco y negro sobre el pecho y número 23 en rojo en la espalda. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1102,
+    "name": "Camiseta azul con franjas Diesel",
+    "reference": "501-CAM-102",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/102-camiseta-azul-con-franjas-diesel-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/102-camiseta-azul-con-franjas-diesel-portada.webp",
+      "/productos-501/camisetas-diciembre/102-camiseta-azul-con-franjas-diesel-real-1.webp",
+      "/productos-501/camisetas-diciembre/102-camiseta-azul-con-franjas-diesel-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Azul rey"
+    ],
+    "description": "Franjas celestes y violetas al frente y una D grande en la espalda. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1103,
+    "name": "Camiseta blanca con franjas Diesel",
+    "reference": "501-CAM-103",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/103-camiseta-blanca-con-franjas-diesel-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/103-camiseta-blanca-con-franjas-diesel-portada.webp",
+      "/productos-501/camisetas-diciembre/103-camiseta-blanca-con-franjas-diesel-real-1.webp",
+      "/productos-501/camisetas-diciembre/103-camiseta-blanca-con-franjas-diesel-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Blanco"
+    ],
+    "description": "Líneas azules y violetas cruzan el pecho. La espalda lleva el emblema D en negro y violeta. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1104,
+    "name": "Camiseta blanca Diesel con letras de goteo",
+    "reference": "501-CAM-104",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/104-camiseta-blanca-diesel-con-letras-de-goteo-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/104-camiseta-blanca-diesel-con-letras-de-goteo-portada.webp",
+      "/productos-501/camisetas-diciembre/104-camiseta-blanca-diesel-con-letras-de-goteo-real-1.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Blanco"
+    ],
+    "description": "Letras rojas con efecto de pintura sobre fondo blanco. La foto del almacén muestra la prenda empacada. La portada es una visualización generada en modelo. La galería incluye la foto original del almacén."
+  },
+  {
+    "id": 1105,
+    "name": "Camiseta Psycho Bunny en relieve",
+    "reference": "501-CAM-105",
+    "brand": "Psycho Bunny",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/105-camiseta-psycho-bunny-en-relieve-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/105-camiseta-psycho-bunny-en-relieve-portada.webp",
+      "/productos-501/camisetas-diciembre/105-camiseta-psycho-bunny-en-relieve-real-1.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Azul rey"
+    ],
+    "description": "Letras en relieve del mismo azul de la camiseta, distribuidas en dos líneas en el pecho. La portada es una visualización generada en modelo. La galería incluye la foto original del almacén."
+  },
+  {
+    "id": 1106,
+    "name": "Camiseta roja Diesel Industry",
+    "reference": "501-CAM-106",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/106-camiseta-roja-diesel-industry-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/106-camiseta-roja-diesel-industry-portada.webp",
+      "/productos-501/camisetas-diciembre/106-camiseta-roja-diesel-industry-real-1.webp",
+      "/productos-501/camisetas-diciembre/106-camiseta-roja-diesel-industry-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Rojo"
+    ],
+    "description": "Logo blanco de acabado desgastado al frente y gráfico DSL Industry en la espalda. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1107,
+    "name": "Camiseta grafito con retrato y gorra verde",
+    "reference": "501-CAM-107",
+    "brand": "Nike",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/107-camiseta-grafito-con-retrato-y-gorra-verde-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/107-camiseta-grafito-con-retrato-y-gorra-verde-portada.webp",
+      "/productos-501/camisetas-diciembre/107-camiseta-grafito-con-retrato-y-gorra-verde-real-1.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Gris oscuro"
+    ],
+    "description": "Retrato estampado sobre gris oscuro, con gorra verde y cadena. La portada es una visualización generada en modelo. La galería incluye la foto original del almacén."
+  },
+  {
+    "id": 1108,
+    "name": "Camiseta negra Diesel de letras tramadas",
+    "reference": "501-CAM-108",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/108-camiseta-negra-diesel-de-letras-tramadas-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/108-camiseta-negra-diesel-de-letras-tramadas-portada.webp",
+      "/productos-501/camisetas-diciembre/108-camiseta-negra-diesel-de-letras-tramadas-real-1.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Negro"
+    ],
+    "description": "Estampado de letras rojas con contorno y entramado, sobre la frase For Successful Living. La portada es una visualización generada en modelo. La galería incluye la foto original del almacén."
+  },
+  {
+    "id": 1109,
+    "name": "Camiseta roja Diesel de letras delineadas",
+    "reference": "501-CAM-109",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/109-camiseta-roja-diesel-de-letras-delineadas-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/109-camiseta-roja-diesel-de-letras-delineadas-portada.webp",
+      "/productos-501/camisetas-diciembre/109-camiseta-roja-diesel-de-letras-delineadas-real-1.webp",
+      "/productos-501/camisetas-diciembre/109-camiseta-roja-diesel-de-letras-delineadas-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Rojo"
+    ],
+    "description": "Letras en arco al frente y emblema ovalado delineado en la espalda. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1110,
+    "name": "Camiseta blanca Diesel de letras tramadas",
+    "reference": "501-CAM-110",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/110-camiseta-blanca-diesel-de-letras-tramadas-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/110-camiseta-blanca-diesel-de-letras-tramadas-portada.webp",
+      "/productos-501/camisetas-diciembre/110-camiseta-blanca-diesel-de-letras-tramadas-real-1.webp",
+      "/productos-501/camisetas-diciembre/110-camiseta-blanca-diesel-de-letras-tramadas-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Blanco"
+    ],
+    "description": "Letras rojas con entramado al frente y emblema D en rojo en la espalda. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1111,
+    "name": "Camiseta blanca con retrato y gorra verde",
+    "reference": "501-CAM-111",
+    "brand": "Nike",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/111-camiseta-blanca-con-retrato-y-gorra-verde-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/111-camiseta-blanca-con-retrato-y-gorra-verde-portada.webp",
+      "/productos-501/camisetas-diciembre/111-camiseta-blanca-con-retrato-y-gorra-verde-real-1.webp",
+      "/productos-501/camisetas-diciembre/111-camiseta-blanca-con-retrato-y-gorra-verde-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Blanco"
+    ],
+    "description": "Retrato a color al frente. En la espalda lleva el swoosh negro y un detalle verde. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1112,
+    "name": "Camiseta Diesel con gráfico en blanco y negro",
+    "reference": "501-CAM-112",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/112-camiseta-diesel-con-grafico-en-blanco-y-negro-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/112-camiseta-diesel-con-grafico-en-blanco-y-negro-portada.webp",
+      "/productos-501/camisetas-diciembre/112-camiseta-diesel-con-grafico-en-blanco-y-negro-real-1.webp",
+      "/productos-501/camisetas-diciembre/112-camiseta-diesel-con-grafico-en-blanco-y-negro-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Negro"
+    ],
+    "description": "Gráfico rectangular al frente con un detalle rojo. La espalda lleva una estrella y el emblema D. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1113,
+    "name": "Camiseta gris Diesel Hardwear",
+    "reference": "501-CAM-113",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/113-camiseta-gris-diesel-hardwear-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/113-camiseta-gris-diesel-hardwear-portada.webp",
+      "/productos-501/camisetas-diciembre/113-camiseta-gris-diesel-hardwear-real-1.webp",
+      "/productos-501/camisetas-diciembre/113-camiseta-gris-diesel-hardwear-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Gris claro"
+    ],
+    "description": "Logo pequeño en el pecho y sello circular de Denim Division en la espalda. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1114,
+    "name": "Camiseta roja Undergold gráfica",
+    "reference": "501-CAM-114",
+    "brand": "Undergold",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/114-camiseta-roja-undergold-grafica-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/114-camiseta-roja-undergold-grafica-portada.webp",
+      "/productos-501/camisetas-diciembre/114-camiseta-roja-undergold-grafica-real-1.webp",
+      "/productos-501/camisetas-diciembre/114-camiseta-roja-undergold-grafica-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Rojo"
+    ],
+    "description": "Estampado pequeño en el pecho y composición negra con letras UNDGLD en la espalda. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1115,
+    "name": "Camiseta negra con D diagonal",
+    "reference": "501-CAM-115",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/115-camiseta-negra-con-d-diagonal-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/115-camiseta-negra-con-d-diagonal-portada.webp",
+      "/productos-501/camisetas-diciembre/115-camiseta-negra-con-d-diagonal-real-1.webp",
+      "/productos-501/camisetas-diciembre/115-camiseta-negra-con-d-diagonal-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Negro"
+    ],
+    "description": "Emblema rojo pequeño en el pecho y una D roja de gran formato que cruza la espalda en diagonal. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1116,
+    "name": "Camiseta blanca Diesel vertical",
+    "reference": "501-CAM-116",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/116-camiseta-blanca-diesel-vertical-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/116-camiseta-blanca-diesel-vertical-portada.webp",
+      "/productos-501/camisetas-diciembre/116-camiseta-blanca-diesel-vertical-real-1.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Blanco"
+    ],
+    "description": "Estampado vertical en negro y bloque rojo a un lado del frente. La portada es una visualización generada en modelo. La galería incluye la foto original del almacén."
+  },
+  {
+    "id": 1117,
+    "name": "Camiseta Diesel con óvalo dorado",
+    "reference": "501-CAM-117",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/117-camiseta-diesel-con-ovalo-dorado-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/117-camiseta-diesel-con-ovalo-dorado-portada.webp",
+      "/productos-501/camisetas-diciembre/117-camiseta-diesel-con-ovalo-dorado-real-1.webp",
+      "/productos-501/camisetas-diciembre/117-camiseta-diesel-con-ovalo-dorado-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Blanco"
+    ],
+    "description": "Emblema pequeño al frente, óvalo dorado con monograma rojo en la espalda y detalle en la manga. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1118,
+    "name": "Camiseta negra Diesel con efecto goteo",
+    "reference": "501-CAM-118",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/118-camiseta-negra-diesel-con-efecto-goteo-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/118-camiseta-negra-diesel-con-efecto-goteo-portada.webp",
+      "/productos-501/camisetas-diciembre/118-camiseta-negra-diesel-con-efecto-goteo-real-1.webp",
+      "/productos-501/camisetas-diciembre/118-camiseta-negra-diesel-con-efecto-goteo-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Negro"
+    ],
+    "description": "Emblema rojo con efecto de pintura, pequeño en el pecho y ampliado en la espalda. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1119,
+    "name": "Camiseta negra Diesel Denim Division",
+    "reference": "501-CAM-119",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/119-camiseta-negra-diesel-denim-division-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/119-camiseta-negra-diesel-denim-division-portada.webp",
+      "/productos-501/camisetas-diciembre/119-camiseta-negra-diesel-denim-division-real-1.webp",
+      "/productos-501/camisetas-diciembre/119-camiseta-negra-diesel-denim-division-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Negro"
+    ],
+    "description": "Logo frontal en rojo brillante. La espalda lleva letras rojas y blancas de Denim Division. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1120,
+    "name": "Camiseta Monastery con perfil de escultura",
+    "reference": "501-CAM-120",
+    "brand": "Monastery",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/120-camiseta-monastery-con-perfil-de-escultura-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/120-camiseta-monastery-con-perfil-de-escultura-portada.webp",
+      "/productos-501/camisetas-diciembre/120-camiseta-monastery-con-perfil-de-escultura-real-1.webp",
+      "/productos-501/camisetas-diciembre/120-camiseta-monastery-con-perfil-de-escultura-real-2.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Negro"
+    ],
+    "description": "Perfil de escultura en escala de grises al frente y dibujo de contorno en la espalda. La portada es una visualización generada en modelo. La galería incluye las fotos originales del almacén."
+  },
+  {
+    "id": 1121,
+    "name": "Camiseta berenjena Diesel de línea fina",
+    "reference": "501-CAM-121",
+    "brand": "Diesel",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/121-camiseta-berenjena-diesel-de-linea-fina-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/121-camiseta-berenjena-diesel-de-linea-fina-portada.webp",
+      "/productos-501/camisetas-diciembre/121-camiseta-berenjena-diesel-de-linea-fina-real-1.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Berenjena"
+    ],
+    "description": "Línea oscura en el pecho, con emblema ovalado y detalle tonal cerca del bajo. La portada es una visualización generada en modelo. La galería incluye la foto original del almacén."
+  },
+  {
+    "id": 1122,
+    "name": "Camiseta HUGO con serpiente",
+    "reference": "501-CAM-122",
+    "brand": "HUGO",
+    "category": "Camisetas",
+    "gender": "Unisex",
+    "image": "/productos-501/camisetas-diciembre/122-camiseta-hugo-con-serpiente-portada.webp",
+    "images": [
+      "/productos-501/camisetas-diciembre/122-camiseta-hugo-con-serpiente-portada.webp",
+      "/productos-501/camisetas-diciembre/122-camiseta-hugo-con-serpiente-real-1.webp"
+    ],
+    "minimum": 1,
+    "sizes": [],
+    "colors": [
+      "Blanco"
+    ],
+    "description": "Gráfico de serpiente en gris que cruza el frente y detalle rojo bajo el cuello. La portada es una visualización generada en modelo. La galería incluye la foto original del almacén."
+  },
+  {
     "id": 1001,
     "name": "Jean negro de pierna recta",
     "reference": "501-FOTO-001",

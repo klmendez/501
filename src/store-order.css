@@ -1,0 +1,39 @@
+.cart-entry { position: relative; }
+.cart-entry__hint {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 1;
+  width: max-content; max-width: min(230px, 75vw); padding: 10px 14px;
+  border-radius: 8px; background: #201b20; color: white;
+  font-size: 13px; font-weight: 600; pointer-events: none;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 14%);
+  animation: order-hint-in .25s ease-out both;
+}
+.cart-entry__hint::before { content: ""; position: absolute; right: 16px; top: -4px; width: 9px; height: 9px; background: inherit; transform: rotate(45deg); }
+@keyframes order-hint-in { from { opacity: 0; transform: translateY(-5px); } }
+.order-drawer .drawer-head { flex: none; padding-bottom: 8px; }
+.order-drawer .cart-summary { flex: none; }
+.order-form { display: grid; gap: 18px; min-height: 0; }
+.order-fields { display: grid; align-content: start; gap: 12px; }
+.order-fields label { display: block; font-size: 13px; font-weight: 700; }
+.order-fields small { color: #68636a; font-weight: 500; }
+.order-fields :is(input, textarea, select) {
+  display: block; width: 100%; min-width: 0; min-height: 42px; margin-top: 5px; padding: 8px 10px;
+  border: 1px solid #d7d1d5; border-radius: 6px; background: white; color: #191719; font: inherit; font-size: 16px; font-weight: 400;
+}
+.order-fields textarea { resize: vertical; }
+.order-fields p { color: #57525a; font-size: 12px; line-height: 1.55; }
+.order-form__actions {
+  position: sticky; bottom: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px;
+  padding: 9px 0 4px; background: white;
+}
+.order-form__actions .button { min-height: 44px; padding-inline: 15px; text-align: center; }
+.order-form__actions .order-back { color: #211d22; background: white; border-color: #d7d1d5; }
+.order-form__actions .order-back:hover { background: #f4f1f2; }
+.shared-order { max-width: 690px; padding-block: clamp(35px, 7vw, 80px); }
+.shared-order h1 { font: 800 clamp(29px, 5vw, 44px)/1.12 "Manrope", sans-serif; }
+.shared-order > p { margin-block: 22px; text-align: center; }
+.shared-order > .button { display: flex; width: max-content; margin-inline: auto; }
+.shared-order__list { display: grid; gap: 8px; margin: 22px 0; padding: 0; list-style: none; }
+.shared-order__list li { display: flex; align-items: center; gap: 15px; padding: 11px; border-radius: 8px; background: white; }
+.shared-order__list img { width: 64px; height: 74px; object-fit: cover; border-radius: 4px; }
+.site-shell .shared-order__list h2 { text-align: left; font-size: 16px; }
+.shared-order__list p { margin-top: 4px; color: #565258; font-size: 13px; overflow-wrap: anywhere; }

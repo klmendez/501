@@ -1,0 +1,118 @@
+.product-modal {
+  position: relative;
+  display: flex;
+  width: min(890px, 100%);
+  max-height: min(780px, calc(100dvh - 40px));
+  overflow: hidden;
+  border-radius: 12px;
+  background: white;
+  color: #171719;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 13%);
+  font-family: "Poppins", sans-serif;
+  animation: modalIn .22s ease;
+}
+.product-modal__scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  align-items: start;
+  width: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain;
+}
+.product-modal__gallery {
+  position: sticky; top: 0; min-width: 0;
+  padding: 16px; background: #f6f5f3;
+}
+.product-modal__image {
+  position: relative; overflow: hidden; border-radius: 7px;
+  height: clamp(240px, 59dvh, 525px); background: white;
+}
+.product-modal .modal-close, .product-modal .image-zoom-button {
+  position: absolute; z-index: 3; display: grid; place-items: center;
+  width: 36px; height: 36px; padding: 0; border: 1px solid #e2e1df;
+  border-radius: 50%; background: white; color: #232326;
+}
+.product-modal .modal-close { top: 12px; right: 12px; }
+.product-modal .image-zoom-button { right: 10px; bottom: 10px; }
+.product-modal .modal-close:hover, .product-modal .image-zoom-button:hover { background: #f3f2f0; }
+.product-thumbnails { display: flex; gap: 7px; overflow-x: auto; padding: 9px 2px 2px; }
+.product-thumbnails button {
+  width: 43px; height: 52px; flex: none; padding: 2px;
+  border: 1px solid #dad8d5; border-radius: 5px; background: white;
+}
+.product-thumbnails button[aria-pressed="true"] { border-color: #171719; }
+.product-thumbnails img { width: 100%; height: 100%; object-fit: contain; }
+.product-modal__content {
+  display: grid; gap: 20px; min-width: 0;
+  padding: 44px clamp(20px, 2.7vw, 34px) 26px; overflow-wrap: anywhere;
+}
+.product-modal__heading { padding-bottom: 17px; border-bottom: 1px solid #e7e6e4; }
+.product-modal__heading p { color: #555459; font-size: 12px; font-weight: 600; letter-spacing: .05em; }
+.product-modal .product-modal__heading h2 {
+  margin: 6px 0; text-align: left; font: 600 clamp(22px, 2.3vw, 30px)/1.2 "Poppins", sans-serif;
+  letter-spacing: -.035em;
+}
+.product-modal__heading small { display: block; color: #66656a; font-size: 12px; }
+.product-variants { min-width: 0; margin: 0; padding: 0; border: 0; }
+.product-variants legend { padding: 0; font-size: 13px; font-weight: 600; }
+.product-variants legend span { margin-left: 6px; color: #5b5a60; font-weight: 400; }
+.product-variants > p { margin-top: 7px; color: #646268; font-size: 11px; }
+.product-swatches, .product-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.product-swatches button { display: grid; place-items: center; width: 32px; height: 32px; padding: 3px; border: 1.5px solid transparent; border-radius: 50%; }
+.product-swatches i { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 20%); }
+.product-swatches button[aria-pressed="true"] { border-color: #171719; }
+.product-sizes button {
+  min-width: 35px; min-height: 33px; padding: 4px 8px; border: 1px solid #d7d6d3; border-radius: 5px;
+  color: #28282a; background: white; font-size: 12px; font-weight: 500;
+}
+.product-sizes button[aria-pressed="true"] { border-color: #171719; background: #171719; color: white; }
+.product-modal__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.product-modal__actions > * {
+  display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 8px 6px;
+  border: 1px solid #171719; border-radius: 7px; background: white; color: #171719; font-size: 13px; font-weight: 600;
+}
+.product-modal__actions a { border-color: var(--red); background: var(--red); color: white; }
+.product-modal__actions a:hover { border-color: var(--red-dark); background: var(--red-dark); }
+.product-modal__actions button:hover { background: #f6f5f3; }
+.product-wholesale {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 14px 12px; margin-top: -8px; border-radius: 7px; background: #f6f5f3; color: #272628;
+}
+.product-wholesale:hover { background: #efeeeb; }
+.product-action--guided {
+  position: relative; z-index: 1;
+  outline: 2px solid #df3540; outline-offset: 2px;
+  box-shadow: 0 0 12px rgb(227 27 35 / 28%);
+}
+.product-action-hint {
+  position: absolute; bottom: calc(100% + 10px); left: 0; z-index: 2;
+  width: max-content; max-width: min(210px, 65vw); padding: 9px 12px;
+  border-radius: 8px; background: #252326; color: white;
+  font: 500 12px/1.45 "Poppins", sans-serif; text-align: left;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 12%); pointer-events: none;
+}
+.product-action-hint::after {
+  content: ""; position: absolute; bottom: -4px; left: 25px;
+  width: 9px; height: 9px; transform: rotate(45deg); background: inherit;
+}
+.product-modal__actions button .product-action-hint { left: auto; right: 0; }
+.product-modal__actions button .product-action-hint::after { left: auto; right: 25px; }
+@media (prefers-reduced-motion: no-preference) {
+  .product-action-hint { animation: product-hint-in .22s ease-out; }
+  @keyframes product-hint-in { from { opacity: 0; transform: translateY(4px); } }
+}
+.product-wholesale strong, .product-wholesale small { display: block; }
+.product-wholesale strong { font-size: 13px; font-weight: 600; }
+.product-wholesale small, .product-description p { color: #57565b; font-size: 12px; line-height: 1.5; }
+.product-description { padding-top: 12px; border-top: 1px solid #e7e6e4; font-size: 12px; }
+.product-description summary { display: flex; align-items: center; justify-content: space-between; min-height: 30px; cursor: pointer; font-weight: 500; list-style: none; }
+.product-description summary::-webkit-details-marker { display: none; }
+.product-description summary::after { content: "+"; font-size: 16px; }
+.product-description[open] summary::after { content: "−"; }
+.product-description p { margin-top: 8px; }
+@media (max-width: 760px) {
+  .product-modal { max-height: calc(100dvh - max(10px, env(safe-area-inset-top))); border-radius: 14px 14px 0 0; animation: sheetUp .22s ease; }
+  .product-modal__scroll { display: block; }
+  .product-modal__gallery { position: relative; padding: 10px 12px; }
+  .product-modal__image { height: min(40dvh, 95vw); }
+  .product-modal__content { gap: 16px; padding: 18px clamp(14px, 5vw, 24px) calc(22px + env(safe-area-inset-bottom)); }
+  .product-modal__heading { padding-bottom: 12px; }
+}

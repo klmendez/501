@@ -3,13 +3,49 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0b0c" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="501 — Jeans y moda urbana al detal y al por mayor." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/store-loading.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
     <title>501 | Denim & Style</title>
   </head>
   <body>
+    <div id="store-loading" class="store-loading" role="status" aria-label="Cargando catálogo 501" hidden>
+      <div class="store-loading__lockup" aria-hidden="true">
+        <span class="store-loading__eyebrow">Almacén</span>
+        <span class="store-loading__wordmark"><span data-digit="5">5</span><span data-digit="0">0</span><span data-digit="1">1</span></span>
+        <span class="store-loading__tagline">Tu estilo. Tus reglas.</span>
+      </div>
+      <button type="button" class="store-loading__sound" aria-pressed="false">Sonido</button>
+      <audio preload="none" src="/audio/501-intro.wav"></audio>
+    </div>
     <div id="root"></div>
+    <script>
+      const loading = document.getElementById("store-loading");
+      if (!/^\/admin(?:\/|$)/.test(location.pathname)) {
+        if (location.pathname === "/" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          loading.classList.add("store-loading--intro");
+          loading.dataset.startedAt = performance.now();
+          document.getElementById("root").inert = true;
+          const audio = loading.querySelector("audio");
+          const sound = loading.querySelector("button");
+          sound.addEventListener("click", () => {
+            if (audio.paused) {
+              audio.currentTime = 0;
+              void audio.play().catch(() => {});
+            } else {
+              audio.pause();
+            }
+          });
+          audio.addEventListener("play", () => sound.setAttribute("aria-pressed", "true"));
+          for (const event of ["pause", "ended"]) {
+            audio.addEventListener(event, () => sound.setAttribute("aria-pressed", "false"));
+          }
+        }
+        loading.hidden = false;
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Megaphone, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Megaphone, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import type { Product } from "./data";
 import type { Promotion } from "./promotions";
 
@@ -93,7 +93,7 @@ export default function PromotionsManager({ password }: { password: string }) {
         <label>Título<input required maxLength={80} value={draft.title} onChange={(event) => update({ title: event.target.value })} placeholder="Ej. Denim que destaca" /></label>
         <label>Texto de apoyo<textarea maxLength={220} rows={3} value={draft.description} onChange={(event) => update({ description: event.target.value })} placeholder="Cuenta qué hace especial esta prenda" /></label>
         <label className="admin-switch"><input type="checkbox" checked={draft.active} onChange={(event) => update({ active: event.target.checked })} /><span>Promoción activa</span></label>
-      </div><div className="admin-campaign-form__preview" style={selectedProduct ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.18)),url(${selectedProduct.image})` } : undefined}><span>{draft.label || "SELECCIÓN 501"}</span><h3>{draft.title || "Título de tu campaña"}</h3><p>{draft.description || selectedProduct?.name || "Selecciona un producto para ver la vista previa."}</p><strong>Ver producto <ArrowRight size={15} /></strong></div></div>
+      </div><div className="admin-campaign-form__preview" style={selectedProduct ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.18)),url(${selectedProduct.image})` } : undefined}><span>{draft.label || "SELECCIÓN 501"}</span><h3>{draft.title || "Título de tu campaña"}</h3><p>{draft.description || selectedProduct?.name || "Selecciona un producto para ver la vista previa."}</p><strong>Ver producto</strong></div></div>
       <div className="admin-campaign-form__footer"><button type="button" onClick={() => setDraft(null)} disabled={busy}>Cancelar</button><button type="submit" disabled={busy}>{busy ? "Guardando…" : "Guardar promoción"}</button></div>
     </form></div>}
   </section>;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Download, ExternalLink, ImagePlus, LayoutDashboard, LogOut, Megaphone, Menu, Merge, Package, Scissors, Trash2, UploadCloud, X } from "lucide-react";
+import { Download, ImagePlus, LayoutDashboard, LogOut, Megaphone, Menu, Merge, Package, Scissors, Trash2, UploadCloud, X } from "lucide-react";
 import { fingerprintImage, suggestPhotoGroups, visuallySimilar, type UploadPhoto } from "./bulkGrouping";
 import { categories, type Category, type Gender } from "./data";
 import { optimizedImage } from "./adminImages";
@@ -243,7 +243,7 @@ export default function BulkUpload() {
     }
   };
 
-  if (!authenticated) return <main className="admin-login-screen"><div className="admin-login-card"><a href="/" className="admin-login-card__back"><ArrowLeft size={16} /> Volver a la tienda</a><div className="admin-login-card__brand">501<span>.</span></div><span className="admin-kicker">ACCESO AL PANEL</span><h1>Administrador</h1><p>Ingresa para gestionar productos, fotos y promociones.</p><form className="bulk-login" onSubmit={(event) => void login(event)}><label>Clave de administrador<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label><button type="submit" disabled={busy}>Ingresar</button></form>{notice && <p className="bulk-notice" role="status">{notice}</p>}</div></main>;
+  if (!authenticated) return <main className="admin-login-screen"><div className="admin-login-card"><a href="/" className="admin-login-card__back">Volver a la tienda</a><div className="admin-login-card__brand">501<span>.</span></div><span className="admin-kicker">ACCESO AL PANEL</span><h1>Administrador</h1><p>Ingresa para gestionar productos, fotos y promociones.</p><form className="bulk-login" onSubmit={(event) => void login(event)}><label>Clave de administrador<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label><button type="submit" disabled={busy}>Ingresar</button></form>{notice && <p className="bulk-notice" role="status">{notice}</p>}</div></main>;
 
   const navigation = [
     { id: "overview" as const, label: "Resumen", icon: LayoutDashboard },
@@ -259,9 +259,9 @@ export default function BulkUpload() {
     <aside className={`admin-sidebar ${sidebarOpen ? "admin-sidebar--open" : ""}`}>
       <div className="admin-sidebar__brand"><span>501<b>.</b></span><small>ADMIN STUDIO</small><button type="button" onClick={() => setSidebarOpen(false)} aria-label="Cerrar menú"><X size={19} /></button></div>
       <div className="admin-sidebar__group"><span>ESPACIO DE TRABAJO</span><nav aria-label="Navegación del administrador">{navigation.map((item) => <button type="button" key={item.id} className={section === item.id ? "active" : ""} onClick={() => navigateAdmin(item.id)}><item.icon size={18} /> {item.label}</button>)}</nav></div>
-      <div className="admin-sidebar__bottom"><div className="admin-sidebar__help"><strong>Tu catálogo, a tu ritmo.</strong><p>Actualiza la vitrina cuando quieras. Los cambios publicados se reflejan sin otro despliegue.</p></div><a href="/" target="_blank" rel="noreferrer"><ExternalLink size={17} /> Ver tienda</a>{!local && <button type="button" onClick={logout}><LogOut size={17} /> Cerrar sesión</button>}</div>
+      <div className="admin-sidebar__bottom"><div className="admin-sidebar__help"><strong>Tu catálogo, a tu ritmo.</strong><p>Actualiza la vitrina cuando quieras. Los cambios publicados se reflejan sin otro despliegue.</p></div><a href="/" target="_blank" rel="noreferrer">Ver tienda</a>{!local && <button type="button" onClick={logout}><LogOut size={17} /> Cerrar sesión</button>}</div>
     </aside>
-    <div className="admin-main"><header className="admin-topbar"><div><button type="button" className="admin-topbar__menu" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú"><Menu size={21} /></button><span>Administrador</span><span className="admin-topbar__divider">/</span><strong>{sectionTitle}</strong></div><a href="/" target="_blank" rel="noreferrer">Ver tienda <ExternalLink size={15} /></a></header>
+    <div className="admin-main"><header className="admin-topbar"><div><button type="button" className="admin-topbar__menu" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú"><Menu size={21} /></button><span>Administrador</span><span className="admin-topbar__divider">/</span><strong>{sectionTitle}</strong></div><a href="/" target="_blank" rel="noreferrer">Ver tienda</a></header>
       <div className="admin-main__content">
         {section === "overview" && <AdminOverview password={password} revision={publishedRevision} onNavigate={navigateAdmin} />}
         {section === "products" && <PublishedProducts password={password} revision={publishedRevision} />}

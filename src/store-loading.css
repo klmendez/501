@@ -1,0 +1,149 @@
+.store-loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: white;
+  color: #e31b23;
+}
+
+.store-loading[hidden] { display: none; }
+#store-loading { z-index: 200; }
+#store-loading[aria-hidden="true"] { pointer-events: none; }
+#store-loading:not([hidden]) + #root > .store-loading { visibility: hidden; }
+
+.store-loading__wordmark {
+  display: block;
+  font: 800 clamp(5rem, 18vw, 9rem)/1 "Manrope", Arial, sans-serif;
+  font-kerning: none;
+  letter-spacing: -.09em;
+}
+
+.store-loading__tagline, .store-loading__eyebrow, .store-loading__sound { display: none; }
+
+.store-loading:not(.store-loading--intro)::after {
+  content: "";
+  width: 100%;
+  height: 3px;
+  margin-top: .85rem;
+  background: repeating-linear-gradient(110deg, #e31b23 0 8px, transparent 8px 14px) 0 0 / 15px 100%;
+}
+
+.photo-unavailable {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 500 13px/1.4 system-ui, sans-serif;
+  background: #efeeea;
+  color: #6b6862;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .store-loading:not(.store-loading--intro)::after { animation: denim-thread .9s linear infinite; }
+
+  .store-loading--intro {
+    overflow: hidden;
+    background: #be1626;
+    transition: background-color 290ms cubic-bezier(.4, 0, .22, 1);
+  }
+
+  .store-loading--intro .store-loading__lockup { text-align: center; }
+  .store-loading--intro .store-loading__wordmark {
+    display: inline-flex;
+    font-size: clamp(7rem, 43vw, 18rem);
+    transform-origin: top left;
+  }
+
+  .store-loading--intro [data-digit] {
+    position: relative;
+    animation: store-digit-in 370ms cubic-bezier(.16, .85, .28, 1) backwards;
+  }
+
+  .store-loading--intro [data-digit="5"] {
+    --digit-entry: translate(-52%, 20%) rotate(-14deg);
+    --digit-photo: url("/hero/dsc01261-mobile.webp");
+  }
+
+  .store-loading--intro [data-digit="0"] {
+    --digit-entry: translateY(-68%);
+    --digit-photo: url("/hero/dsc01273-mobile.webp");
+    animation-delay: 45ms;
+  }
+
+  .store-loading--intro [data-digit="1"] {
+    --digit-entry: translate(52%, 20%) rotate(14deg);
+    --digit-photo: url("/hero/dsc01282-mobile.webp");
+    animation-delay: 90ms;
+  }
+
+  .store-loading--intro .store-loading__tagline {
+    display: block;
+    margin-top: clamp(12px, 3vw, 24px);
+    color: white;
+    font: 700 clamp(.7rem, 2.4vw, .9rem)/1.3 "Manrope", Arial, sans-serif;
+    letter-spacing: .27em;
+    text-transform: uppercase;
+    animation: store-tagline-in 230ms 115ms ease-out backwards;
+    transition: opacity 140ms ease-out;
+  }
+
+  .store-loading--intro .store-loading__eyebrow {
+    display: block;
+    color: white;
+    font: 800 clamp(1rem, 4vw, 1.6rem)/1.1 "Manrope", Arial, sans-serif;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    margin-bottom: clamp(1px, 1vw, 10px);
+    animation: store-tagline-in 250ms ease-out backwards;
+    transition: opacity 140ms ease-out;
+  }
+
+  .store-loading--intro .store-loading__sound {
+    position: absolute;
+    display: block;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    right: calc(20px + env(safe-area-inset-right));
+    min-height: 44px;
+    padding: 0 15px;
+    border: 1px solid rgb(255 255 255 / 65%);
+    border-radius: 999px;
+    color: white;
+    background: transparent;
+    font: 700 .78rem "Manrope", Arial, sans-serif;
+    cursor: pointer;
+  }
+
+  .store-loading--intro .store-loading__sound[aria-pressed="true"] { color: #9d1120; background: white; }
+  .store-loading--intro.store-loading--leaving { background-color: transparent; }
+  .store-loading--leaving :is(.store-loading__tagline, .store-loading__eyebrow, .store-loading__sound) { opacity: 0; }
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) {
+    .store-loading--intro [data-digit] {
+      background: white var(--digit-photo) center 38% / cover;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .store-loading--intro [data-digit]::after {
+      content: attr(data-digit);
+      position: absolute;
+      inset: 0;
+      color: #e31b23;
+      -webkit-text-fill-color: currentColor;
+      opacity: 0;
+      transition: opacity 160ms ease-out;
+    }
+
+    .store-loading--leaving [data-digit]::after { opacity: 1; }
+  }
+}
+
+@keyframes denim-thread { to { background-position-x: 15px; } }
+@keyframes store-digit-in { from { opacity: 0; transform: var(--digit-entry); } }
+@keyframes store-tagline-in { from { opacity: 0; transform: translateY(7px); } }

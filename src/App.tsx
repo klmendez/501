@@ -1,18 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  ArrowRight,
   Check,
-  ChevronDown,
   ChevronRight,
-  Facebook,
   Heart,
   Home,
-  Instagram,
   MapPin,
   Menu,
   MessageCircle,
-  Minus,
   PackageCheck,
   Plus,
   Search,
@@ -26,6 +21,14 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { flushSync } from "react-dom";
+import { LineTitle, useStoreMotion } from "./storeMotion";
+import { swatchBackground } from "./productColors";
+import TikTokProfile from "./TikTokProfile";
+import { finishStoreLoading } from "./storeLoading";
+import { CartDrawer, SharedOrder, type CartLine } from "./StoreOrder";
+import ProductDetails from "./ProductDetails";
+import { isModelPhoto, StorePhoto } from "./ProductPhoto";
 import BulkUpload from "./BulkUpload";
 import { categories, products, type Category, type Product } from "./data";
 import { WHATSAPP_PHONE } from "./config";
@@ -34,9 +37,6 @@ import type { Promotion } from "./promotions";
 type Mode = "retail" | "wholesale";
 type CartItem = { productId: number; size: string; color: string; quantity: number };
 type Cart = Record<string, CartItem>;
-type ZoomLens = { x: number; y: number; width: number; height: number; left: number; top: number; size: number };
-
-const LENS_SCALE = 2.5;
 const heroPhotos = ["DSC01261", "DSC01273", "DSC01282", "DSC01404", "DSC01412", "DSC01423", "DSC01427"];
 const brandLogoFiles: Record<string, string> = {
   "Levi's": "levis.svg",
@@ -49,19 +49,24 @@ const brandLogoFiles: Record<string, string> = {
   Abercrombie: "abercrombie.svg",
 };
 const socialLinks = [
-  { name: "Instagram", handle: "@almacen.501", href: "https://www.instagram.com/almacen.501/", icon: Instagram },
-  { name: "TikTok", handle: "@almacen501", href: "https://www.tiktok.com/@almacen501", icon: null },
-  { name: "Facebook", handle: "Almacén 501", href: "https://www.facebook.com/profile.php?id=61585976413461", icon: Facebook },
+  { name: "Instagram", handle: "@almacen.501", href: "https://www.instagram.com/almacen.501/" },
+  { name: "TikTok", handle: "@almacen501", href: "https://www.tiktok.com/@almacen501" },
+  { name: "Facebook", handle: "Almacén 501", href: "https://www.facebook.com/profile.php?id=61585976413461" },
 ];
-const isModelPhoto = (product: Product) => /^501-FOTO-/i.test(product.reference) || /-modelo\.[a-z0-9]+(?:\?|$)/i.test(product.image);
 const slugify = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function brandText(text: string) {
+  if (!text.includes("501")) return text;
+  return text.replace(/\b501\.(?=\s|$)/g, "501").split(/(\b501\b)/g).map((part, i) =>
+    part === "501" ? <span className="brand-ink" key={i}>501</span> : part
+  );
+}
 
 function SocialLinks({ compact = false }: { compact?: boolean }) {
   return <div className={`social-links ${compact ? "social-links--compact" : ""}`}>
-    {socialLinks.map(({ name, href, icon: Icon }) => <a href={href} key={name} target="_blank" rel="noopener noreferrer" aria-label={`501 en ${name}`}>
-      <span className="social-links__icon">{Icon ? <Icon size={compact ? 18 : 22} strokeWidth={1.8} /> : <img src="/tiktok.svg" alt="" width={compact ? 18 : 22} height={compact ? 18 : 22} />}</span>
+    {socialLinks.map(({ name, href }) => <a href={href} key={name} target="_blank" rel="noopener noreferrer" aria-label={`501 en ${name}`}>
+      <span className="social-links__icon"><img src={`/${name.toLowerCase()}.svg`} alt="" width={compact ? 18 : 22} height={compact ? 18 : 22} /></span>
       {!compact && <span className="social-links__label"><strong>{name}</strong></span>}
-      {!compact && <ArrowRight size={18} className="social-links__arrow" />}
     </a>)}
   </div>;
 }
@@ -70,7 +75,137 @@ function BrandLogo({ name }: { name: string }) {
   const file = brandLogoFiles[name];
   return file
     ? <img className="brand-logo__image" src={`/brands/${file}`} alt="" loading="lazy" />
-    : <span className="brand-logo__mark" aria-hidden="true">{name}</span>;
+    : <span className="brand-logo__mark" aria-hidden="true">{brandText(name)}</span>;
+}
+
+type CategoryPanel = { name: Category; image: string; modelImage: boolean; count: number };
+
+function CategoryAccordion({ items, onOpen }: { items: CategoryPanel[]; onOpen: (name: Category) => void }) {
+  const [selected, setSelected] = useState<Category | null>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  const swipe = useRef<number | null>(null);
+  const ignoreClick = useRef(false);
+  const selectedIndex = Math.max(0, items.findIndex(item => item.name === selected));
+  const current = items[selectedIndex]?.name;
+  const next = items[(selectedIndex + 1) % items.length]?.name;
+
+  useEffect(() => {
+    const element = rail.current;
+    if (!element || !next || next === current) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const hover = window.matchMedia("(hover: hover)");
+    let timer: number;
+    const observer = new IntersectionObserver(([entry]) => {
+      window.clearInterval(timer);
+      if (entry.isIntersecting) {
+        timer = window.setInterval(() => {
+          if (document.hidden || motion.matches || element.querySelector(":focus-visible, :active")) return;
+          if (hover.matches && element.matches(":hover")) return;
+          setSelected(next);
+        }, 6000);
+      }
+    }, { threshold: 0.5 });
+    observer.observe(element);
+    return () => { observer.disconnect(); window.clearInterval(timer); };
+  }, [current, next]);
+
+  useLayoutEffect(() => {
+    const element = rail.current;
+    if (!element || element.scrollWidth <= element.clientWidth) return;
+    const tab = element.querySelector<HTMLElement>('[aria-expanded="false"]');
+    if (!tab) return;
+    const step = parseFloat(getComputedStyle(tab).minWidth) + parseFloat(getComputedStyle(element).columnGap);
+    element.scrollTo({ left: selectedIndex * step, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }, [selectedIndex]);
+
+  return <div className="category-folds" ref={rail} role="group" aria-label="Categorías"
+    onPointerDown={e => { ignoreClick.current = false; swipe.current = e.pointerType === "touch" ? e.clientX : null; }}
+    onPointerCancel={() => { swipe.current = null; }}
+    onPointerUp={e => {
+      if (swipe.current === null || !items.length) return;
+      const dx = e.clientX - swipe.current;
+      swipe.current = null;
+      if (Math.abs(dx) < 36) return;
+      ignoreClick.current = true;
+      setSelected(items[(selectedIndex + (dx < 0 ? 1 : -1) + items.length) % items.length].name);
+    }}>
+    {items.map(item => {
+      const expanded = item.name === current;
+      return <button key={item.name} className="category-fold" data-category={item.name}
+        data-model={item.modelImage} aria-expanded={expanded}
+        aria-label={expanded ? `Ver ${item.name}, ${item.count} ${item.count === 1 ? "referencia" : "referencias"}` : item.name}
+        onClick={e => { if (!ignoreClick.current || !e.detail) expanded ? onOpen(item.name) : setSelected(item.name); }}>
+        {expanded && <span className="category-fold__media"><img className="category-fold__photo" src={item.image} alt="" /></span>}
+        <span className="category-fold__tab" aria-hidden="true"><Plus size={16} /><b>{item.name}</b></span>
+        {expanded && <span className="category-fold__caption" aria-hidden="true">
+          <strong>{item.name}</strong>
+          <small>{item.count} {item.count === 1 ? "referencia" : "referencias"}</small>
+        </span>}
+      </button>;
+    })}
+  </div>;
+}
+
+function BrandCarousel({ brands, onOpen }: { brands: string[]; onOpen: (name: string) => void }) {
+  const rail = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<number | null>(null);
+  const swiped = useRef(false);
+  const [slide, setSlide] = useState({ index: 0, previous: -1, direction: 1 });
+  const count = brands.length;
+  const advance = useCallback((direction: number) => {
+    if (count < 2) return;
+    setSlide(({ index }) => ({
+      index: (index + direction + count) % count,
+      previous: index % count,
+      direction,
+    }));
+  }, [count]);
+
+  useEffect(() => {
+    const element = rail.current;
+    if (!element || count < 2) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const hover = window.matchMedia("(hover: hover)");
+    let visible = false;
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+    observer.observe(element);
+    const timer = window.setInterval(() => {
+      if (visible && !document.hidden && !reducedMotion.matches && !element.matches(":focus-within")
+        && !(hover.matches && element.matches(":hover"))) advance(1);
+    }, 4800);
+    return () => { observer.disconnect(); window.clearInterval(timer); };
+  }, [advance, count]);
+
+  if (!count) return null;
+  const current = brands[slide.index % count];
+  const previous = brands[slide.previous];
+  const renderLogo = (name: string, phase: string) =>
+    <span className={`brand-strip__logo ${phase} brand-logo--${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`}><BrandLogo name={name} /></span>;
+  return <div className="brand-strip__rail" ref={rail}>
+    {count > 1 && <button className="brand-strip__arrow brand-strip__arrow--previous" onClick={() => advance(-1)} aria-label="Marca anterior"><ChevronRight size={20} /></button>}
+    <button className="brand-strip__window" aria-label={`Ver productos ${current}`}
+      onPointerDown={(event) => {
+        swiped.current = false;
+        touchStart.current = event.pointerType === "touch" ? event.clientX : null;
+      }}
+      onPointerCancel={() => { touchStart.current = null; }}
+      onPointerUp={(event) => {
+        if (touchStart.current === null) return;
+        const delta = event.clientX - touchStart.current;
+        touchStart.current = null;
+        if (Math.abs(delta) >= 36 && count > 1) {
+          swiped.current = true;
+          advance(delta < 0 ? 1 : -1);
+        }
+      }}
+      onClick={(event) => { if (!swiped.current || event.detail === 0) onOpen(current); }}>
+      <span className="brand-strip__stage" key={current} data-direction={slide.direction} aria-hidden="true">
+        {previous && previous !== current && renderLogo(previous, "is-leaving")}
+        {renderLogo(current, previous && previous !== current ? "is-entering" : "")}
+      </span>
+    </button>
+    {count > 1 && <button className="brand-strip__arrow" onClick={() => advance(1)} aria-label="Marca siguiente"><ChevronRight size={20} /></button>}
+  </div>;
 }
 
 function HeroSlide({ index, previous = false }: { index: number; previous?: boolean }) {
@@ -85,33 +220,18 @@ function HeroSlide({ index, previous = false }: { index: number; previous?: bool
   </div>;
 }
 
-function ProductImageZoom({ src, alt, onOpen }: { src: string; alt: string; onOpen: () => void }) {
-  const [lens, setLens] = useState<ZoomLens | null>(null);
-
-  const moveLens = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "touch") return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
-    const y = Math.max(0, Math.min(rect.height, event.clientY - rect.top));
-    const size = Math.min(190, rect.width, rect.height);
-    setLens({
-      x, y, width: rect.width, height: rect.height, size,
-      left: Math.max(0, Math.min(rect.width - size, x - size / 2)),
-      top: Math.max(0, Math.min(rect.height - size, y - size / 2)),
-    });
-  };
-
-  return (
-    <div className="product-image-zoom" onPointerMove={moveLens} onPointerLeave={() => setLens(null)}>
-      <img src={src} alt={alt} onClick={() => { if (window.matchMedia("(hover: none)").matches) onOpen(); }} />
-      {lens && <div className="product-image-zoom__lens" aria-hidden="true" style={{ width: lens.size, height: lens.size, left: lens.left, top: lens.top }}>
-        <img src={src} alt="" style={{ width: lens.width * LENS_SCALE, height: lens.height * LENS_SCALE, left: lens.x - lens.left - lens.x * LENS_SCALE, top: lens.y - lens.top - lens.y * LENS_SCALE }} />
-      </div>}
-    </div>
-  );
-}
-
 const genders = ["Todos", "Mujer", "Hombre", "Unisex"];
+
+const orderUpdates = ["Consulta por WhatsApp tus tallas y colores", "Pregunta por la disponibilidad de tu prenda", "Envíos a toda Colombia"];
+
+function OrderStatus() {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (!document.hidden) setIndex(i => (i + 1) % orderUpdates.length); }, 4000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <div className="order-status"><i aria-hidden="true" /><span key={index}>{orderUpdates[index]}</span></div>;
+}
 
 function whatsappLink(message: string) {
   return `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
@@ -121,94 +241,33 @@ function productLink(product: Product) {
   return `${window.location.origin}/catalogo?producto=${encodeURIComponent(product.reference)}`;
 }
 
-function productMessage(product: Product, mode: Mode, size?: string, color?: string) {
-  const details = [size && `talla ${size}`, color && `color ${color}`].filter(Boolean).join(", ");
-  if (mode === "wholesale") return `Hola, soy mayorista y quiero saber el precio de este producto al por mayor: ${product.name} (ref. ${product.reference})${details ? `, ${details}` : ""}. ¿Me confirmas disponibilidad y pedido mínimo?\n${productLink(product)}`;
-  return `Hola, quiero saber el precio de este producto: ${product.name} (ref. ${product.reference})${details ? `, ${details}` : ""}.\n${productLink(product)}`;
+function variantText(product: Product, size: string, color: string) {
+  const sizeText = size
+    ? product.sizes.includes(size) ? `talla ${size}` : `talla solicitada ${size} (por confirmar)`
+    : "talla por confirmar";
+  return `${sizeText} · color ${color || "por confirmar"}`;
 }
 
-function carouselStep(viewport: HTMLDivElement) {
-  const first = viewport.querySelector<HTMLElement>("[data-carousel-set] > *");
-  const next = first?.nextElementSibling as HTMLElement | null;
-  return first && next ? next.offsetLeft - first.offsetLeft : first?.offsetWidth ?? 0;
-}
-
-function useAutoCarousel(itemCount: number, intervalMs: number, active: boolean, spotlight = false) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const viewport = ref.current;
-    if (!viewport || itemCount < 2 || !active) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let visible = false;
-    let paused = false;
-    let centered: HTMLElement | null = null;
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.1 });
-    observer.observe(viewport);
-    const pause = () => { paused = true; };
-    const resume = () => { paused = false; };
-    const updateSpotlight = () => {
-      const center = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
-      let nearest: HTMLElement | null = null;
-      let distance = Infinity;
-      for (const card of viewport.querySelectorAll<HTMLElement>(".category-card")) {
-        const rect = card.getBoundingClientRect();
-        const gap = Math.abs(rect.left + rect.width / 2 - center);
-        if (gap < distance) { nearest = card; distance = gap; }
-      }
-      if (nearest !== centered) {
-        centered?.classList.remove("is-centered");
-        centered = nearest;
-        centered?.classList.add("is-centered");
-      }
-    };
-    const advance = () => {
-      const first = viewport.querySelector<HTMLElement>("[data-carousel-set]");
-      const second = first?.nextElementSibling as HTMLElement | null;
-      const loopWidth = first && second ? second.offsetLeft - first.offsetLeft : 0;
-      if (!visible || paused || motion.matches || performance.now() < Number(viewport.dataset.manualPauseUntil || 0) || !loopWidth) return;
-      if (viewport.scrollLeft >= loopWidth - 1) viewport.scrollLeft -= loopWidth;
-      viewport.scrollBy({ left: carouselStep(viewport), behavior: "smooth" });
-    };
-    viewport.addEventListener("pointerenter", pause);
-    viewport.addEventListener("pointerleave", resume);
-    viewport.addEventListener("focusin", pause);
-    viewport.addEventListener("focusout", resume);
-    const autoTimer = window.setInterval(advance, intervalMs);
-    const spotlightTimer = spotlight ? window.setInterval(() => { if (visible) updateSpotlight(); }, 120) : null;
-    return () => {
-      window.clearInterval(autoTimer);
-      if (spotlightTimer) window.clearInterval(spotlightTimer);
-      observer.disconnect();
-      viewport.removeEventListener("pointerenter", pause);
-      viewport.removeEventListener("pointerleave", resume);
-      viewport.removeEventListener("focusin", pause);
-      viewport.removeEventListener("focusout", resume);
-      centered?.classList.remove("is-centered");
-    };
-  }, [itemCount, intervalMs, active, spotlight]);
-
-  return ref;
-}
-
-function moveCarousel(viewport: HTMLDivElement | null, direction: -1 | 1) {
-  if (!viewport) return;
-  const first = viewport.querySelector<HTMLElement>("[data-carousel-set]");
-  const second = first?.nextElementSibling as HTMLElement | null;
-  const loopWidth = first && second ? second.offsetLeft - first.offsetLeft : 0;
-  const distance = carouselStep(viewport);
-  if (direction < 0 && loopWidth && viewport.scrollLeft < distance) viewport.scrollLeft += loopWidth;
-  viewport.dataset.manualPauseUntil = String(performance.now() + 2800);
-  viewport.scrollBy({ left: distance * direction, behavior: "smooth" });
+function productMessage(product: Product, mode: Mode, size: string, color: string) {
+  const details = variantText(product, size, color);
+  if (mode === "wholesale") return `Hola, soy mayorista y quiero saber el precio de este producto al por mayor: ${product.name} (ref. ${product.reference}), ${details}. ¿Me confirmas disponibilidad y pedido mínimo?\n${productLink(product)}`;
+  return `Hola, quiero saber el precio de este producto: ${product.name} (ref. ${product.reference}), ${details}.\n${productLink(product)}`;
 }
 
 function App() {
+  const { pathname } = useLocation();
+  return /^\/admin\/?$/.test(pathname) ? <BulkUpload /> : <Storefront />;
+}
+
+function Storefront() {
   const location = useLocation();
   const navigate = useNavigate();
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(products);
+  const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [focusRequested, setFocusRequested] = useState(false);
   const [category, setCategory] = useState<"Todos" | Category>("Todos");
   const [brand, setBrand] = useState("Todas");
   const [gender, setGender] = useState("Todos");
@@ -218,13 +277,28 @@ function App() {
   const [openNavMenu, setOpenNavMenu] = useState<"categorias" | "marcas" | null>(null);
   const [mobileNavSection, setMobileNavSection] = useState<"categorias" | "marcas" | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
+  const [cartPanel, setCartPanel] = useState<"preview" | "order" | null>(null);
+  const [cartHint, setCartHint] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedSize, setSelectedSize] = useState("");
-  const [selectedColor, setSelectedColor] = useState("");
-  const [zoomedProduct, setZoomedProduct] = useState<Product | null>(null);
+  const [zoomedProduct, setZoomedProduct] = useState<{ name: string; src: string } | null>(null);
   const [zoomScale, setZoomScale] = useState(1);
+  const zoomStageRef = useRef<HTMLDivElement>(null);
+  const zoomAnchor = useRef({ x: 0.5, y: 0.5 });
+  function changeZoom(next: number) {
+    const stage = zoomStageRef.current;
+    if (!stage) return;
+    zoomAnchor.current = {
+      x: (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth,
+      y: (stage.scrollTop + stage.clientHeight / 2) / stage.scrollHeight,
+    };
+    setZoomScale(next);
+  }
+  useLayoutEffect(() => {
+    const stage = zoomStageRef.current;
+    if (!stage) return;
+    stage.scrollLeft = zoomAnchor.current.x * stage.scrollWidth - stage.clientWidth / 2;
+    stage.scrollTop = zoomAnchor.current.y * stage.scrollHeight - stage.clientHeight / 2;
+  }, [zoomScale, zoomedProduct]);
   const [favorites, setFavorites] = useState<Set<number>>(new Set());
   const [cart, setCart] = useState<Cart>({});
   const [toast, setToast] = useState("");
@@ -245,7 +319,7 @@ function App() {
   const visibleCategories = categories.filter((item) => catalogProducts.some((product) => product.category === item.name)).map((item) => {
     const representative = catalogProducts.find((product) => product.reference === item.reference)
       ?? catalogProducts.find((product) => product.category === item.name);
-    return { ...item, image: representative?.image ?? item.image, modelImage: representative ? isModelPhoto(representative) : true };
+    return { ...item, image: representative?.image ?? item.image, modelImage: representative ? isModelPhoto(representative) : true, count: catalogProducts.filter(product => product.category === item.name).length };
   });
   const featuredBrands = brands.slice(1).filter((item) => item !== "Sin marca identificada");
   const logoBrands = featuredBrands.filter((name) => name in brandLogoFiles);
@@ -258,25 +332,22 @@ function App() {
       : location.pathname.startsWith("/categorias/") ? "categoria"
         : location.pathname === "/marcas" ? "marcas"
           : location.pathname.startsWith("/marcas/") ? "marca"
+            : location.pathname === "/pedido" ? "pedido"
             : location.pathname === "/contacto" ? "contacto"
-              : location.pathname === "/admin" ? "admin"
-                : "inicio";
+              : "inicio";
   const routeCategory = page === "categoria" ? categories.find((item) => slugify(item.name) === location.pathname.split("/")[2]) : undefined;
   const routeBrand = page === "marca" ? featuredBrands.find((name) => slugify(name) === location.pathname.split("/")[2]) : undefined;
-  const categoryCarousel = useAutoCarousel(visibleCategories.length, 6000, page === "inicio", true);
-  const brandCarousel = useAutoCarousel(carouselBrands.length, 4800, page === "inicio");
-
   useEffect(() => {
-    if (page !== "inicio" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (page !== "inicio" || catalogStatus !== "ready" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setHeroSlide(({ index }) => ({
       index: (index + (window.matchMedia("(max-width: 760px)").matches ? 1 : 2)) % heroPhotos.length,
       previous: index,
     })), 5000);
     return () => window.clearInterval(timer);
-  }, [page]);
+  }, [page, catalogStatus]);
 
   useEffect(() => {
-    if (page !== "inicio") return;
+    if (page !== "inicio" || catalogStatus !== "ready") return;
     const mobile = window.matchMedia("(max-width: 760px)").matches;
     const nextIndex = (heroSlide.index + (mobile ? 1 : 2)) % heroPhotos.length;
     const upcoming = mobile ? [nextIndex] : [nextIndex, (nextIndex + 1) % heroPhotos.length];
@@ -284,7 +355,7 @@ function App() {
       const image = new Image();
       image.src = `/hero/${heroPhotos[index].toLowerCase()}${mobile ? "-mobile" : ""}.webp`;
     }
-  }, [heroSlide.index, page]);
+  }, [heroSlide.index, page, catalogStatus]);
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -305,25 +376,34 @@ function App() {
   }, [brand, catalogProducts, category, color, gender, page, routeBrand, routeCategory?.name, search, size]);
 
   useEffect(() => {
+    let cancelled = false;
+    let request: AbortController;
     const loadCatalog = async () => {
-      try {
-        const live = await fetch("/.netlify/functions/catalog", { cache: "no-store" });
-        if (live.ok) {
-          const result = await live.json();
-          if (Array.isArray(result)) return result as Product[];
+      for (const url of ["/.netlify/functions/catalog", "/catalog-products.json"]) {
+        request = new AbortController();
+        const timeout = window.setTimeout(() => request.abort(), 8000);
+        try {
+          const response = await fetch(url, { cache: "no-store", signal: request.signal });
+          if (cancelled) return;
+          if (!response.ok) continue;
+          const uploaded = await response.json();
+          if (cancelled) return;
+          if (!Array.isArray(uploaded)) continue;
+          const references = new Set(uploaded.map((product) => product.reference));
+          setCatalogProducts([...uploaded, ...products.filter((product) => !references.has(product.reference))]);
+          setCatalogStatus("ready");
+          return;
+        } catch {
+          if (cancelled) return;
+        } finally {
+          window.clearTimeout(timeout);
         }
-      } catch { /* El servidor local de Vite no incluye funciones de Netlify. */ }
-      const fallback = await fetch("/catalog-products.json", { cache: "no-store" });
-      return fallback.ok ? await fallback.json() as Product[] : [];
+      }
+      setCatalogStatus("error");
     };
-    loadCatalog()
-      .then((uploaded: Product[]) => {
-        if (!Array.isArray(uploaded)) return;
-        const references = new Set(uploaded.map((product) => product.reference));
-        setCatalogProducts([...uploaded, ...products.filter((product) => !references.has(product.reference))]);
-      })
-      .catch(() => {});
-  }, []);
+    void loadCatalog();
+    return () => { cancelled = true; request.abort(); };
+  }, [catalogAttempt]);
 
   useEffect(() => {
     fetch("/.netlify/functions/promotions", { cache: "no-store" })
@@ -334,7 +414,27 @@ function App() {
 
   const activeExtraFilters = [brand !== "Todas", gender !== "Todos", size !== "Todas", color !== "Todos"].filter(Boolean).length;
 
-  const cartCount = Object.values(cart).reduce((sum, item) => sum + item.quantity, 0);
+  const cartLines = useMemo(() => Object.entries(cart).flatMap(([key, item]): CartLine[] => {
+    const product = catalogProducts.find(candidate => candidate.id === item.productId);
+    return product ? [{ ...item, key, product, reference: product.reference, details: variantText(product, item.size, item.color) }] : [];
+  }), [cart, catalogProducts]);
+  const cartCount = cartLines.reduce((sum, item) => sum + item.quantity, 0);
+
+  useEffect(() => {
+    if (cartPanel !== "preview") return;
+    const timer = window.setTimeout(() => {
+      setCartPanel(null);
+      setCartHint(true);
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [cartPanel]);
+
+  useEffect(() => {
+    if (!cartHint) return;
+    const timer = window.setTimeout(() => setCartHint(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [cartHint]);
+
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(""), 2200);
@@ -342,10 +442,21 @@ function App() {
   }, [toast]);
 
   useEffect(() => {
-    const isLocked = menuOpen || filtersOpen || cartOpen || Boolean(selectedProduct) || Boolean(zoomedProduct);
+    const isLocked = menuOpen || filtersOpen || Boolean(cartPanel) || Boolean(selectedProduct) || Boolean(zoomedProduct);
     document.body.style.overflow = isLocked ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
-  }, [cartOpen, filtersOpen, menuOpen, selectedProduct, zoomedProduct]);
+  }, [cartPanel, filtersOpen, menuOpen, selectedProduct, zoomedProduct]);
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (zoomedProduct) setZoomedProduct(null);
+      else setSelectedProduct(null);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [selectedProduct, zoomedProduct]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -357,12 +468,7 @@ function App() {
     const params = new URLSearchParams(location.search);
     const reference = params.get("producto");
     const product = catalogProducts.find((item) => item.reference === reference);
-    if (product) {
-      setSelectedProduct(product);
-      setSelectedImage(0);
-      setSelectedSize(product.sizes[0] || "");
-      setSelectedColor(product.colors[0] || "");
-    }
+    if (product) setSelectedProduct(product);
   }, [catalogProducts, location.search]);
 
   const goPage = (path: string) => { setOpenNavMenu(null); setMenuOpen(false); navigate(path); };
@@ -374,8 +480,6 @@ function App() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const chooseCategory = openCategory;
-
   const toggleFavorite = (id: number) => {
     setFavorites((current) => {
       const next = new Set(current);
@@ -384,12 +488,18 @@ function App() {
     });
   };
 
-  const openProduct = (product: Product) => {
-    setSelectedProduct(product);
-    setSelectedImage(0);
-    setSelectedSize(product.sizes[0] || "");
-    setSelectedColor(product.colors[0] || "");
-  };
+  function openProduct(product: Product, source?: HTMLElement | null) {
+    if (!source || !document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSelectedProduct(product);
+      return;
+    }
+    source.style.viewTransitionName = "opened-product";
+    const transition = document.startViewTransition(() => {
+      source.style.viewTransitionName = "";
+      flushSync(() => setSelectedProduct(product));
+    });
+    void transition.finished.finally(() => { source.style.viewTransitionName = ""; });
+  }
 
   const addToCart = (product: Product, size: string, color: string) => {
     if (product.sizes.length && !size) {
@@ -403,7 +513,9 @@ function App() {
         ? { ...current[key], quantity: current[key].quantity + 1 }
         : { productId: product.id, size, color, quantity: 1 },
     }));
-    setToast(`${product.name}${size ? ` · talla ${size}` : ""}`);
+    setSelectedProduct(null);
+    setCartHint(false);
+    setCartPanel("preview");
   };
 
   const updateQuantity = (key: string, delta: number) => {
@@ -417,24 +529,27 @@ function App() {
   };
 
   const focusSearch = () => {
-    setSearchOpen(true);
+    setFocusRequested(true);
     goPage("/catalogo");
-    window.setTimeout(() => searchRef.current?.focus(), 500);
   };
+  useEffect(() => {
+    if (focusRequested && page === "catalogo" && catalogStatus === "ready") {
+      searchRef.current?.focus();
+      setFocusRequested(false);
+    }
+  }, [focusRequested, page, catalogStatus]);
 
-  const cartMessage = useMemo(() => {
-    const lines = Object.values(cart).map((item) => {
-      const product = catalogProducts.find((productItem) => productItem.id === item.productId);
-      return product ? `• ${item.quantity} x ${product.name} (${product.reference})${item.size ? ` — talla ${item.size}` : ""}, ${item.color}\n${productLink(product)}` : "";
-    }).filter(Boolean);
-    return [
-      "Hola, quiero cotizar este pedido:",
-      ...lines,
-      "¿Me confirman disponibilidad, tallas y colores?",
-    ].join("\n");
-  }, [cart, catalogProducts]);
+  const mainRef = useRef<HTMLElement>(null);
+  const brandNumberRef = useRef<HTMLSpanElement>(null);
+  const isLoading = page !== "contacto" && catalogStatus === "loading";
+  useStoreMotion(mainRef, page, catalogStatus);
+  useLayoutEffect(() => {
+    if (!isLoading) finishStoreLoading(brandNumberRef.current);
+  }, [isLoading]);
 
-  if (page === "admin") return <BulkUpload />;
+  if (isLoading) {
+    return <div className="store-loading" role="status" aria-label="Cargando catálogo 501"><span className="store-loading__wordmark" aria-hidden="true">501</span></div>;
+  }
 
   return (
     <div className="site-shell">
@@ -450,24 +565,24 @@ function App() {
             <Menu size={23} />
           </button>
           <button className="brand" onClick={() => goPage("/")} aria-label="Ir al inicio">
-            <span className="brand__number">501</span>
+            <span className="brand__number" ref={brandNumberRef}>501</span>
             <span className="brand__label">DENIM & STYLE</span>
           </button>
 
           <nav className="desktop-nav" aria-label="Navegación principal">
             <button className={page === "inicio" ? "active" : ""} onClick={() => goPage("/")}>Inicio</button>
             <div className="desktop-nav__group" onMouseEnter={() => setOpenNavMenu("categorias")} onMouseLeave={() => setOpenNavMenu(null)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpenNavMenu(null); }}>
-              <button className={page === "categorias" || page === "categoria" ? "active" : ""} onClick={() => setOpenNavMenu(openNavMenu === "categorias" ? null : "categorias")} aria-expanded={openNavMenu === "categorias"}>Categorías <ChevronDown size={14} /></button>
+              <button className={page === "categorias" || page === "categoria" ? "active" : ""} onClick={() => setOpenNavMenu(openNavMenu === "categorias" ? null : "categorias")} aria-expanded={openNavMenu === "categorias"}>Categorías</button>
               {openNavMenu === "categorias" && <div className="desktop-nav__submenu">
-                <button onClick={() => goPage("/categorias")}>Ver todas las categorías <ArrowRight size={15} /></button>
+                <button onClick={() => goPage("/categorias")}>Todas</button>
                 {visibleCategories.map((item) => <button key={item.name} onClick={() => openCategory(item.name)}>{item.name}<span>{catalogProducts.filter((product) => product.category === item.name).length}</span></button>)}
               </div>}
             </div>
             <div className="desktop-nav__group" onMouseEnter={() => setOpenNavMenu("marcas")} onMouseLeave={() => setOpenNavMenu(null)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpenNavMenu(null); }}>
-              <button className={page === "marcas" || page === "marca" ? "active" : ""} onClick={() => setOpenNavMenu(openNavMenu === "marcas" ? null : "marcas")} aria-expanded={openNavMenu === "marcas"}>Marcas <ChevronDown size={14} /></button>
+              <button className={page === "marcas" || page === "marca" ? "active" : ""} onClick={() => setOpenNavMenu(openNavMenu === "marcas" ? null : "marcas")} aria-expanded={openNavMenu === "marcas"}>Marcas</button>
               {openNavMenu === "marcas" && <div className="desktop-nav__submenu desktop-nav__submenu--brands">
-                <button onClick={() => goPage("/marcas")}>Ver todas las marcas <ArrowRight size={15} /></button>
-                {featuredBrands.map((name) => <button key={name} onClick={() => openBrand(name)}>{name}<span>{catalogProducts.filter((product) => product.brand === name).length}</span></button>)}
+                <button onClick={() => goPage("/marcas")}>Todas</button>
+                {featuredBrands.map((name) => <button key={name} onClick={() => openBrand(name)}>{brandText(name)}<span>{catalogProducts.filter((product) => product.brand === name).length}</span></button>)}
               </div>}
             </div>
             <button className={page === "catalogo" ? "active" : ""} onClick={openCatalog}>Catálogo</button>
@@ -483,16 +598,25 @@ function App() {
               <Heart size={20} />
               {favorites.size > 0 && <span className="count-badge">{favorites.size}</span>}
             </button>
-            <button className="cart-button" onClick={() => setCartOpen(true)} aria-label={`Bolsa con ${cartCount} productos`}>
-              <ShoppingBag size={20} />
-              <span className="cart-button__label">Mi pedido</span>
-              {cartCount > 0 && <span className="count-badge">{cartCount}</span>}
-            </button>
+            <div className="cart-entry">
+              <button className="cart-button" onClick={() => { setCartHint(false); setCartPanel("order"); }} aria-haspopup="dialog" aria-label={`Bolsa con ${cartCount} productos`}>
+                <ShoppingBag size={20} />
+                <span className="cart-button__label">Pedido</span>
+                {cartCount > 0 && <span key={cartCount} className="count-badge">{cartCount}</span>}
+              </button>
+              {cartHint && <span className="cart-entry__hint" role="status">Desde aquí puedes seguir con tu compra.</span>}
+            </div>
           </div>
         </div>
       </header>
 
-      <main>
+      <main ref={mainRef} className={page === "inicio" ? "store-home" : undefined}>
+        {page === "pedido" ? <SharedOrder hash={location.hash} products={catalogProducts} onCatalog={openCatalog} /> : page !== "contacto" && catalogStatus === "error" ? (
+          <div className="empty-state" role="alert">
+            <h1>No pudimos cargar el catálogo</h1>
+            <button className="button" onClick={() => { setCatalogStatus("loading"); setCatalogAttempt((attempt) => attempt + 1); }}>Reintentar</button>
+          </div>
+        ) : <>
         {page === "inicio" && <>
         <section className="hero hero--home" id="inicio">
           {heroSlide.previous !== null && <HeroSlide index={heroSlide.previous} previous key={`previous-${heroSlide.previous}`} />}
@@ -500,15 +624,14 @@ function App() {
           <div className="hero__shade" />
           <div className="hero__content container">
             <div className="hero__copy">
-              <div className="hero__eyebrow"><Sparkles size={15} /> Nueva colección 2026</div>
-              <h1>Denim para<br /><em>tu ritmo.</em></h1>
-              <p>Jeans, bermudas, chaquetas, buzos y conjuntos de nuestro catálogo. Explora las prendas sobre modelo y compara cada foto real.</p>
+              <h1><span className="hero-title-line"><span>Denim para</span></span><span className="hero-title-line"><em>tu ritmo.</em></span></h1>
+              <p>Jeans, camisetas y chaquetas. Descubre cómo quedan y mira cada detalle de la prenda.</p>
               <div className="hero__buttons">
-                <button className="button button--red" onClick={openCatalog}>
-                  Ver catálogo <ArrowRight size={18} />
+                <button className="button" onClick={openCatalog}>
+                  Catálogo
                 </button>
-                <button className="button button--glass" onClick={() => goPage("/categorias")}>
-                  Explorar categorías
+                <button className="button" onClick={() => goPage("/categorias")}>
+                  Categorías
                 </button>
               </div>
               <div className="hero__proof">
@@ -517,90 +640,35 @@ function App() {
               </div>
             </div>
           </div>
-          <button className="hero__scroll" onClick={() => goTo("categorias")} aria-label="Ver categorías">
-            Descubre <ChevronDown size={18} />
+          <button className="hero__scroll" onClick={() => goTo("marcas")} aria-label="Ver marcas">
+            Descubre
           </button>
         </section>
 
-        {bannerCampaign && <section className="store-campaign-banner" style={{ backgroundImage: `linear-gradient(90deg, rgba(9,9,11,.96), rgba(9,9,11,.68) 50%, rgba(9,9,11,.12)), url(${bannerCampaign.product.image})` }}><div className="container"><span>{bannerCampaign.promotion.label || "SELECCIÓN 501"}</span><h2>{bannerCampaign.promotion.title}</h2><p>{bannerCampaign.promotion.description || bannerCampaign.product.name}</p><button type="button" onClick={() => openProduct(bannerCampaign.product)}>Ver producto <ArrowRight size={17} /></button></div></section>}
-
-        {featuredCampaigns.length > 0 && <section className="section store-campaign-featured"><div className="container"><div className="section-heading"><div><span className="section-kicker">Elegidos para ti</span><h2>En primer plano</h2></div></div><div className="store-campaign-featured__grid">{featuredCampaigns.slice(0, 3).map(({ promotion, product }) => <button type="button" key={promotion.id} onClick={() => openProduct(product)}><img src={product.image} alt="" loading="lazy" /><div><span>{promotion.label || "DESTACADO"}</span><h3>{promotion.title}</h3><p>{promotion.description || product.name}</p><strong>Ver producto <ArrowRight size={15} /></strong></div></button>)}</div></div></section>}
+        <section className="brand-strip" id="marcas" aria-labelledby="home-brands-title">
+          <div className="container brand-strip__inner">
+            <div className="heading-actions">
+              <h2 id="home-brands-title"><LineTitle text="Marcas" /></h2>
+            </div>
+            <BrandCarousel brands={carouselBrands} onOpen={openBrand} />
+          </div>
+        </section>
 
         <section className="section categories-section" id="categorias">
           <div className="container">
-            <div className="section-heading">
-              <div>
-                <span className="section-kicker">Encuentra lo tuyo</span>
-                <h2>Compra por categoría</h2>
-              </div>
-              <button className="text-link" onClick={() => goPage("/categorias")}>
-                Todas las categorías <ArrowRight size={17} />
-              </button>
+            <div className="section-heading heading-actions">
+              <h2><LineTitle text="Compra por categoría" /></h2>
+              <button className="heading-action" onClick={() => goPage("/categorias")} aria-label="Ver todas las categorías">Todas</button>
             </div>
-            <div className="carousel-shell">
-            <button className="carousel-arrow carousel-arrow--left" onClick={() => moveCarousel(categoryCarousel.current, -1)} aria-label="Ver categorías anteriores"><ChevronRight size={23} /></button>
-            <div className="home-carousel" ref={categoryCarousel} aria-label="Categorías, carrusel automático">
-              {[0, 1].map((copy) => <div className="home-carousel__set" data-carousel-set key={copy} aria-hidden={copy === 1 ? true : undefined}>
-                {visibleCategories.map((item) => (
-                  <button className="category-card" data-category={item.name} data-model={item.modelImage} key={item.name} tabIndex={copy === 1 ? -1 : undefined} onClick={() => chooseCategory(item.name)}>
-                    <span className="category-card__media"><img src={item.image} alt="" loading="lazy" /></span>
-                    <div className="category-card__content">
-                      <span>{item.eyebrow}</span>
-                      <h3>{item.name}</h3>
-                      <small>{catalogProducts.filter((product) => product.category === item.name).length} referencias</small>
-                    </div>
-                    <span className="category-card__arrow"><ArrowRight size={18} /></span>
-                  </button>
-                ))}
-              </div>)}
-            </div>
-            <button className="carousel-arrow carousel-arrow--right" onClick={() => moveCarousel(categoryCarousel.current, 1)} aria-label="Ver más categorías"><ChevronRight size={23} /></button>
-            </div>
-          </div>
-        </section>
-
-        <section className="brand-strip" aria-label="Marcas destacadas">
-          <div className="container brand-strip__inner">
-            <div className="brand-strip__heading">
-              <div><span className="section-kicker">Marcas que encuentras</span><h2>Elige tu marca favorita</h2></div>
-              <div className="brand-strip__controls">
-                <button className="text-link" onClick={() => goPage("/marcas")}>Todas las marcas <ArrowRight size={17} /></button>
-                <button className="brand-strip__arrow brand-strip__arrow--previous" onClick={() => moveCarousel(brandCarousel.current, -1)} aria-label="Ver marcas anteriores"><ChevronRight size={21} /></button>
-                <button className="brand-strip__arrow" onClick={() => moveCarousel(brandCarousel.current, 1)} aria-label="Ver más marcas"><ChevronRight size={21} /></button>
-              </div>
-            </div>
-            <div className="carousel-shell carousel-shell--brands">
-            <div className="home-carousel home-carousel--brands" ref={brandCarousel} aria-label="Marcas, carrusel automático">
-              {[0, 1].map((copy) => <div className="home-carousel__set" data-carousel-set key={copy} aria-hidden={copy === 1 ? true : undefined}>
-                {carouselBrands.map((name) => <button className={`brand-logo brand-logo--${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`} key={name} tabIndex={copy === 1 ? -1 : undefined} aria-label={`Ver productos ${name}`} onClick={() => openBrand(name)}>
-                  <BrandLogo name={name} />
-                </button>)}
-              </div>)}
-            </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="home-editorial">
-          <div className="container home-editorial__inner">
-            <div className="home-editorial__image"><img src="/hero/dsc01412.webp" alt="Look urbano de 501 con chaqueta" loading="lazy" /></div>
-            <div className="home-editorial__copy">
-              <span className="section-kicker">Hecho para tu estilo</span>
-              <h2>Una prenda puede cambiar todo el look.</h2>
-              <p>Explora jeans, chaquetas, camisetas y conjuntos. Entra a cada categoría para encontrar solo las prendas que buscas.</p>
-              <button className="button button--red" onClick={() => goPage("/categorias")}>Explorar categorías <ArrowRight size={18} /></button>
-            </div>
+            <CategoryAccordion items={visibleCategories} onOpen={openCategory} />
           </div>
         </section>
 
         <section className="section best-sellers-section">
           <div className="container">
-            <div className="section-heading">
-              <div>
-                <span className="section-kicker">La vitrina 501</span>
-                <h2>Prendas para descubrir</h2>
-              </div>
-              <button className="text-link" onClick={() => { setCategory("Todos"); setBrand("Todas"); goPage("/catalogo"); }}>Ver catálogo completo <ArrowRight size={17} /></button>
+            <div className="section-heading heading-actions">
+              <h2><LineTitle text="Prendas para descubrir" /></h2>
+              <button className="heading-action" onClick={openCatalog}>Catálogo</button>
             </div>
             <div className="home-products-grid">
               {homeProducts.map((product) => <ProductCard
@@ -608,26 +676,65 @@ function App() {
                 product={product}
                 favorite={favorites.has(product.id)}
                 onFavorite={() => toggleFavorite(product.id)}
-                onOpen={() => openProduct(product)}
+                onOpen={source => openProduct(product, source)}
               />)}
             </div>
-            <button className="button button--dark home-catalog-cta" onClick={() => goPage("/catalogo")}>Explorar todo el catálogo <ArrowRight size={18} /></button>
           </div>
         </section>
+
+        {bannerCampaign && <section className="store-campaign-banner">
+          <div className="container">
+            <img src={bannerCampaign.product.image} alt="" loading="lazy" />
+            <div>
+              <h2><button className="product-open" aria-haspopup="dialog" onClick={() => openProduct(bannerCampaign.product)}>{brandText(bannerCampaign.promotion.title)}</button></h2>
+              <p>{brandText([bannerCampaign.promotion.label, bannerCampaign.promotion.description || bannerCampaign.product.name].filter(Boolean).join(" · "))}</p>
+            </div>
+          </div>
+        </section>}
+
+        {featuredCampaigns.length > 0 && <section className="section store-campaign-featured">
+          <div className="container">
+            <div className="section-heading"><h2><LineTitle text="En primer plano" /></h2></div>
+            <div className="store-campaign-featured__grid">{featuredCampaigns.slice(0, 3).map(({ promotion, product }) => (
+              <button type="button" key={promotion.id} onClick={() => openProduct(product)}>
+                <img src={product.image} alt="" loading="lazy" />
+                <h3>{brandText(promotion.title)}</h3>
+                <p>{brandText([promotion.label, promotion.description || product.name].filter(Boolean).join(" · "))}</p>
+              </button>
+            ))}</div>
+          </div>
+        </section>}
+
+        <section className="home-editorial">
+          <div className="container home-editorial__inner">
+            <div className="home-editorial__image">
+              <img src="/editorial/look-rojo.webp" alt="Modelo con camiseta roja sentada frente al almacén" loading="lazy" width="600" height="760" />
+              <img src="/editorial/chaqueta-clara.webp" alt="Modelo con chaqueta clara abierta y pantalón oscuro" loading="lazy" width="600" height="760" />
+            </div>
+            <div className="home-editorial__copy">
+
+              <h2><LineTitle text="Una prenda puede cambiar todo el look." /></h2>
+              <p>Explora jeans, chaquetas, camisetas y conjuntos. Entra a cada categoría para encontrar solo las prendas que buscas.</p>
+              <button className="button" onClick={() => goPage("/categorias")}>Categorías</button>
+            </div>
+          </div>
+        </section>
+
+
         </>}
 
         {page === "categorias" && <section className="section directory-page">
           <div className="container">
-            <div className="directory-page__heading"><span className="section-kicker">Explora a tu manera</span><h1>Categorías</h1><p>Elige la prenda que buscas y descubre sus referencias.</p></div>
+            <div className="directory-page__heading"><h1>Categorías</h1><p>Elige la prenda que buscas y descubre sus referencias.</p></div>
             <div className="category-directory">{visibleCategories.map((item) => <button className="category-card" data-category={item.name} data-model={item.modelImage} key={item.name} onClick={() => openCategory(item.name)}>
-              <span className="category-card__media"><img src={item.image} alt="" loading="lazy" /></span><div className="category-card__content"><span>{item.eyebrow}</span><h3>{item.name}</h3><small>{catalogProducts.filter((product) => product.category === item.name).length} referencias</small></div><span className="category-card__arrow"><ArrowRight size={18} /></span>
+              <span className="category-card__media"><img src={item.image} alt="" loading="lazy" /></span><div className="category-card__content"><h3>{item.name}</h3><small>{catalogProducts.filter((product) => product.category === item.name).length} referencias</small></div>
             </button>)}</div>
           </div>
         </section>}
 
         {page === "marcas" && <section className="section directory-page directory-page--brands">
           <div className="container">
-            <div className="directory-page__heading"><span className="section-kicker">Encuentra tu favorita</span><h1>Marcas</h1><p>Entra a una marca para ver solamente sus prendas disponibles.</p></div>
+            <div className="directory-page__heading"><h1>Marcas</h1><p>Entra a una marca para ver solamente sus prendas disponibles.</p></div>
             <div className="brand-directory">{featuredBrands.map((name) => <button className={`brand-logo brand-logo--${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`} key={name} aria-label={`Ver productos ${name}`} onClick={() => openBrand(name)}><BrandLogo name={name} /></button>)}</div>
           </div>
         </section>}
@@ -635,23 +742,22 @@ function App() {
         {(page === "catalogo" || page === "categoria" || page === "marca") && <section className="section catalog-section" id="catalogo">
           <div className="container">
             <div className="catalog-top">
-              <div>
-                {(page === "categoria" || page === "marca") && <button className="catalog-back" onClick={() => goPage(page === "categoria" ? "/categorias" : "/marcas")}>← Volver a {page === "categoria" ? "categorías" : "marcas"}</button>}
-                <span className="section-kicker">{page === "categoria" ? "Categoría" : page === "marca" ? "Marca" : "Catálogo 501"}</span>
-                <h2>{page === "categoria" ? routeCategory?.name ?? "Categoría" : page === "marca" ? routeBrand ?? "Marca" : "Todas las prendas"}</h2>
+              {(page === "categoria" || page === "marca") && <button className="catalog-back" onClick={() => goPage(page === "categoria" ? "/categorias" : "/marcas")} aria-label={page === "categoria" ? "Volver a categorías" : "Volver a marcas"}>Volver</button>}
+              <div className="heading-actions">
+                <h1>{page === "categoria" ? routeCategory?.name ?? "Categoría" : page === "marca" ? brandText(routeBrand ?? "Marca") : "Todas las prendas"}</h1>
+                {page !== "catalogo" && <button className="heading-action" onClick={openCatalog}>Catálogo</button>}
               </div>
-              {page !== "catalogo" && <button className="text-link" onClick={openCatalog}>Ver catálogo completo <ArrowRight size={17} /></button>}
             </div>
 
             <div className="catalog-tools">
-              <label className={`search-box ${searchOpen ? "search-box--open" : ""}`}>
+              <div className="search-box">
                 <Search size={19} />
-                <input ref={searchRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Busca prenda, marca o referencia" />
-                {(search || searchOpen) && <button onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Cerrar búsqueda"><X size={17} /></button>}
-              </label>
+                <input aria-label="Buscar prenda, marca o referencia" ref={searchRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar prendas" />
+                {search && <button onClick={() => { setSearch(""); searchRef.current?.focus(); }} aria-label="Limpiar búsqueda"><X size={17} /></button>}
+              </div>
               {page === "catalogo" && <button className="filter-trigger" onClick={() => setFiltersOpen(true)}>
-                <SlidersHorizontal size={18} /> Filtrar
-                {activeExtraFilters > 0 && <span className="filter-count">{activeExtraFilters}</span>}
+                <SlidersHorizontal size={18} /> Filtros
+                {activeExtraFilters > 0 && <span>({activeExtraFilters})</span>}
               </button>}
               {page === "catalogo" && <div className="desktop-filters">
                 <select value={brand} onChange={(event) => setBrand(event.target.value)} aria-label="Filtrar por marca">
@@ -663,15 +769,9 @@ function App() {
               </div>}
             </div>
 
-            {page === "catalogo" && <div className="mobile-filter-chips" aria-label="Filtros rápidos">
-              <button onClick={() => setFiltersOpen(true)}>{brand === "Todas" ? "Marca" : brand}<ChevronDown size={13} /></button>
-              <button onClick={() => setFiltersOpen(true)}>{size === "Todas" ? "Talla" : size}<ChevronDown size={13} /></button>
-              <button onClick={() => setFiltersOpen(true)}>{color === "Todos" ? "Color" : color}<ChevronDown size={13} /></button>
-            </div>}
-
-            {page !== "marca" && <div className="category-pills" aria-label="Categorías">
+            {page !== "marca" && <div className="catalog-categories" role="group" aria-label="Categorías">
               {(["Todos", ...visibleCategories.map((item) => item.name)] as const).map((item) => (
-                <button key={item} className={(page === "categoria" ? routeCategory?.name === item : category === item) ? "active" : ""} onClick={() => item === "Todos" ? openCatalog() : page === "categoria" ? openCategory(item) : setCategory(item)}>{item}</button>
+                <button key={item} aria-pressed={page === "categoria" ? routeCategory?.name === item : category === item} onClick={() => item === "Todos" ? openCatalog() : page === "categoria" ? openCategory(item) : setCategory(item)}>{item}</button>
               ))}
             </div>}
 
@@ -687,7 +787,7 @@ function App() {
                     product={product}
                     favorite={favorites.has(product.id)}
                     onFavorite={() => toggleFavorite(product.id)}
-                    onOpen={() => openProduct(product)}
+                    onOpen={source => openProduct(product, source)}
                   />
                 ))}
               </div>
@@ -696,7 +796,7 @@ function App() {
                 <Search size={30} />
                 <h3>No encontramos coincidencias</h3>
                 <p>Prueba otra búsqueda o limpia los filtros.</p>
-                <button className="button button--dark" onClick={() => { setSearch(""); setCategory("Todos"); setBrand("Todas"); setGender("Todos"); setSize("Todas"); setColor("Todos"); if (page !== "catalogo") openCatalog(); }}>Ver todos los productos</button>
+                <button className="button" onClick={() => { setSearch(""); setCategory("Todos"); setBrand("Todas"); setGender("Todos"); setSize("Todas"); setColor("Todos"); if (page !== "catalogo") openCatalog(); }}>Catálogo</button>
               </div>
             )}
           </div>
@@ -704,33 +804,34 @@ function App() {
 
         {page === "inicio" && <section className="home-service">
           <div className="container home-service__inner">
-            <span className="section-kicker">Del almacén a tu ciudad</span>
-            <h2>Encuentra tu prenda. Nosotros te ayudamos con el resto.</h2>
-            <p>Consulta tallas, colores y disponibilidad por WhatsApp. Enviamos pedidos a toda Colombia.</p>
-            <a href={whatsappLink("Hola, quiero consultar un pedido y las opciones de envío de 501.")} target="_blank" rel="noopener noreferrer">Hablar con 501 <ArrowRight size={18} /></a>
+
+            <h2><LineTitle text="Te ayudamos con tu pedido" /></h2>
+            <OrderStatus />
           </div>
         </section>}
 
         {page === "inicio" && <section className="social-section">
           <div className="container social-section__inner">
+            <TikTokProfile />
             <div className="social-section__intro">
-              <span className="section-kicker">501 en redes</span>
-              <h2>Síguenos. Siempre estamos sacando looks y promociones exclusivas.</h2>
+
+              <h2><LineTitle text="Síguenos en redes" /></h2>
               <p>Encuentra novedades, videos y prendas recién llegadas en nuestros perfiles.</p>
             </div>
             <SocialLinks />
           </div>
         </section>}
 
-        {page === "inicio" && <section className="home-video">
-          <div className="container home-video__inner">
-            <div className="home-video__intro">
-              <span className="section-kicker">Mira lo que pasa en 501</span>
-              <h2>Un vistazo al almacén.</h2>
-              <p>Te compartimos uno de nuestros videos en Instagram. Síguenos para ver lo que llega y las promociones que publicamos.</p>
-              <a href="https://www.instagram.com/p/DX13_Mcg3BM/" target="_blank" rel="noopener noreferrer">Ver publicación en Instagram <ArrowRight size={18} /></a>
+        {page === "inicio" && <section className="store-location">
+          <div className="container">
+            <div className="location-copy">
+              <MapPin aria-hidden="true" size={28} />
+              <h2><LineTitle text="Visítanos en Almacén 501" /></h2>
+              <address>Barrio Valencia<br />Popayán, Cauca</address>
+              <a className="button" href="https://share.google/geZHyyEbkQSfzZf05" target="_blank" rel="noopener noreferrer">Ubicación</a>
             </div>
-            <div className="home-video__embed"><iframe title="Video de Almacén 501 en Instagram" src="https://www.instagram.com/p/DX13_Mcg3BM/embed/" loading="lazy" allow="encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div>
+            <iframe className="location-map" title="Mapa de Almacén 501 en Popayán" loading="lazy" allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?cid=1419208020676117105&amp;hl=es&amp;z=17&amp;output=embed" />
           </div>
         </section>}
 
@@ -745,20 +846,23 @@ function App() {
         {page === "contacto" && <section className="contact-page">
           <div className="container contact-page__grid">
             <div>
-              <span className="section-kicker">Estamos para ayudarte</span>
+
               <h1>Hablemos de<br />tu próximo pedido.</h1>
               <p>Cuéntanos qué prendas buscas y te ayudamos a confirmar tallas, colores y disponibilidad.</p>
-              <div className="contact-address"><MapPin size={22} /><div><strong>Visítanos en 501</strong><address>Carrera 12 # 6-06<br />Barrio Valencia</address></div></div>
+              <div className="contact-address"><MapPin size={22} /><div><strong>Visítanos en <span className="brand-ink">501</span></strong><address>Carrera 12 # 6-06<br />Barrio Valencia</address></div></div>
             </div>
             <div className="contact-card">
               <MessageCircle size={32} />
-              <h2>Atención por WhatsApp</h2>
+              <div className="heading-actions">
+                <h2><LineTitle text="Atención por WhatsApp" /></h2>
+                <button className="heading-action" onClick={() => goPage("/catalogo")}>Catálogo</button>
+              </div>
               <p>Lunes a sábado · 9:00 a. m. — 7:00 p. m.</p>
-              <a className="button button--whatsapp" href={whatsappLink("Hola, vengo del catálogo web de 501 y necesito asesoría.")} target="_blank" rel="noreferrer">Escribir ahora <ArrowRight size={18} /></a>
-              <button className="text-link" onClick={() => goPage("/catalogo")}>Ir al catálogo <ArrowRight size={16} /></button>
+              <a className="button" href={whatsappLink("Hola, vengo del catálogo web de 501 y necesito asesoría.")} target="_blank" rel="noreferrer">Escribir</a>
             </div>
           </div>
         </section>}
+        </>}
       </main>
 
       <footer className="footer" id="contacto">
@@ -776,7 +880,7 @@ function App() {
           </div>
           <div className="footer-links">
             <strong>Ayuda</strong>
-            <a href={whatsappLink("Hola, necesito ayuda con mi compra en 501.")} target="_blank" rel="noreferrer">WhatsApp</a>
+            <a href={whatsappLink("Hola, necesito ayuda con mi compra en 501")} target="_blank" rel="noreferrer">WhatsApp</a>
             <a href="#contacto">Envíos y pagos</a>
             <a href="#contacto">Cambios</a>
           </div>
@@ -787,13 +891,14 @@ function App() {
             <a href={whatsappLink("Hola, vengo del catálogo web de 501 y necesito asesoría.")} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Escríbenos</a>
           </div>
         </div>
-        <div className="container footer__bottom"><span>© 2026 501 Denim & Style</span><span>Hecho para comprar fácil.</span></div>
-        <div className="akora-strip">
-          <a href="https://api.whatsapp.com/send?phone=573148320587&text=Hola%2C%20vi%20el%20sitio%20web%20de%20501%20y%20me%20interesa%20una%20p%C3%A1gina%20con%20Akora" target="_blank" rel="noreferrer">Sitio web por <strong>Akora</strong></a>
-        </div>
+        <div className="container footer__bottom"><span>© 2026 <span className="brand-ink">501</span> Denim & Style</span><span>Hecho para comprar fácil.</span></div>
       </footer>
 
-      <a className="whatsapp-float" href={whatsappLink("Hola, vengo del catálogo web de 501.")} target="_blank" rel="noreferrer" aria-label="Escribir por WhatsApp">
+      <div className="akora-strip">
+        <a href="https://api.whatsapp.com/send?phone=573148320587&text=Hola%2C%20vi%20el%20sitio%20web%20de%20501%20y%20me%20interesa%20una%20p%C3%A1gina%20con%20Akora" target="_blank" rel="noreferrer">Desarrollado por <strong>Akora</strong></a>
+      </div>
+
+      <a className="whatsapp-float" href={whatsappLink("Hola, vengo del catálogo web de 501")} target="_blank" rel="noreferrer" aria-label="Escribir por WhatsApp">
         <MessageCircle size={25} />
       </a>
 
@@ -802,7 +907,7 @@ function App() {
         <button className={page === "categorias" || page === "categoria" ? "active" : ""} onClick={() => { setMobileNavSection("categorias"); setMenuOpen(true); }}><Store size={20} /><span>Categorías</span></button>
         <button className={page === "marcas" || page === "marca" ? "active" : ""} onClick={() => { setMobileNavSection("marcas"); setMenuOpen(true); }}><Sparkles size={20} /><span>Marcas</span></button>
         <button className={page === "catalogo" ? "active" : ""} onClick={openCatalog}><Search size={20} /><span>Catálogo</span></button>
-        <a href={whatsappLink("Hola, vengo del catálogo web de 501.")} target="_blank" rel="noreferrer"><MessageCircle size={20} /><span>WhatsApp</span></a>
+        <a href={whatsappLink("Hola, vengo del catálogo web de 501")} target="_blank" rel="noreferrer"><MessageCircle size={20} /><span>WhatsApp</span></a>
       </nav>
 
       {menuOpen && (
@@ -813,15 +918,15 @@ function App() {
               <button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Cerrar menú"><X /></button>
             </div>
             <div className="mobile-menu__links">
-              <button onClick={() => goPage("/")}>Inicio <ChevronRight /></button>
-              <button aria-expanded={mobileNavSection === "categorias"} onClick={() => setMobileNavSection(mobileNavSection === "categorias" ? null : "categorias")}>Categorías <ChevronDown /></button>
-              {mobileNavSection === "categorias" && <div className="mobile-menu__submenu"><button onClick={() => goPage("/categorias")}>Ver todas</button>{visibleCategories.map((item) => <button key={item.name} onClick={() => openCategory(item.name)}>{item.name}</button>)}</div>}
-              <button aria-expanded={mobileNavSection === "marcas"} onClick={() => setMobileNavSection(mobileNavSection === "marcas" ? null : "marcas")}>Marcas <ChevronDown /></button>
-              {mobileNavSection === "marcas" && <div className="mobile-menu__submenu"><button onClick={() => goPage("/marcas")}>Ver todas</button>{featuredBrands.map((name) => <button key={name} onClick={() => openBrand(name)}>{name}</button>)}</div>}
-              <button onClick={openCatalog}>Catálogo <ChevronRight /></button>
-              <button onClick={() => goPage("/contacto")}>Contacto <ChevronRight /></button>
+              <button onClick={() => goPage("/")}>Inicio</button>
+              <button aria-expanded={mobileNavSection === "categorias"} onClick={() => setMobileNavSection(mobileNavSection === "categorias" ? null : "categorias")}>Categorías</button>
+              {mobileNavSection === "categorias" && <div className="mobile-menu__submenu"><button onClick={() => goPage("/categorias")}>Todas</button>{visibleCategories.map((item) => <button key={item.name} onClick={() => openCategory(item.name)}>{item.name}</button>)}</div>}
+              <button aria-expanded={mobileNavSection === "marcas"} onClick={() => setMobileNavSection(mobileNavSection === "marcas" ? null : "marcas")}>Marcas</button>
+              {mobileNavSection === "marcas" && <div className="mobile-menu__submenu"><button onClick={() => goPage("/marcas")}>Todas</button>{featuredBrands.map((name) => <button key={name} onClick={() => openBrand(name)}>{brandText(name)}</button>)}</div>}
+              <button onClick={openCatalog}>Catálogo</button>
+              <button onClick={() => goPage("/contacto")}>Contacto</button>
             </div>
-            <a className="button button--red menu-whatsapp" href={whatsappLink("Hola, vengo del catálogo web de 501.")} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Comprar por WhatsApp</a>
+            <a className="button menu-whatsapp" href={whatsappLink("Hola, vengo del catálogo web de 501")} target="_blank" rel="noreferrer"><MessageCircle size={18} /> WhatsApp</a>
           </aside>
         </div>
       )}
@@ -833,81 +938,48 @@ function App() {
             <div className="drawer-head"><h3>Filtrar catálogo</h3><button className="icon-button" onClick={() => setFiltersOpen(false)} aria-label="Cerrar filtros"><X /></button></div>
             <FilterOptions brand={brand} gender={gender} size={size} color={color} brands={brands} sizes={sizes} colors={colors} onBrand={setBrand} onGender={setGender} onSize={setSize} onColor={setColor} />
             <div className="sheet-actions">
-              <button className="button button--outline" onClick={() => { setBrand("Todas"); setGender("Todos"); setSize("Todas"); setColor("Todos"); }}>Limpiar</button>
-              <button className="button button--red" onClick={() => setFiltersOpen(false)}>Ver {filteredProducts.length} productos</button>
+              <button className="button" onClick={() => { setBrand("Todas"); setGender("Todos"); setSize("Todas"); setColor("Todos"); }}>Limpiar</button>
+              <button className="button" onClick={() => setFiltersOpen(false)} aria-label={`Aplicar filtros y ver ${filteredProducts.length} productos`}>Aplicar</button>
             </div>
           </aside>
         </div>
       )}
 
-      {cartOpen && (
-        <div className="overlay" onMouseDown={() => setCartOpen(false)}>
-          <aside className="cart-drawer" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="drawer-head"><div><span className="section-kicker">Tu selección</span><h3>Mi pedido ({cartCount})</h3></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Cerrar pedido"><X /></button></div>
-            <div className="cart-items">
-              {cartCount === 0 ? (
-                <div className="cart-empty"><ShoppingBag size={34} /><h4>Tu pedido está vacío</h4><p>Agrega prendas y te ayudamos a confirmar todo por WhatsApp.</p><button className="button button--dark" onClick={() => { setCartOpen(false); goPage("/catalogo"); }}>Ver catálogo</button></div>
-              ) : Object.entries(cart).map(([key, item]) => {
-                const product = catalogProducts.find((productItem) => productItem.id === item.productId);
-                if (!product) return null;
-                return <div className="cart-item" key={key}>
-                  <img src={product.image} alt="" />
-                  <div className="cart-item__info"><small>{product.reference}</small><strong>{product.name}</strong><em>{item.size ? `Talla ${item.size} · ` : ""}{item.color}</em></div>
-                  <div className="quantity"><button onClick={() => updateQuantity(key, -1)} aria-label="Quitar una unidad"><Minus size={15} /></button><span>{item.quantity}</span><button onClick={() => updateQuantity(key, 1)} aria-label="Agregar una unidad"><Plus size={15} /></button></div>
-                </div>;
-              })}
-            </div>
-            {cartCount > 0 && <div className="cart-summary"><small>Enviaremos las referencias y los enlaces de tu selección.</small><a className="button button--whatsapp" href={whatsappLink(cartMessage)} target="_blank" rel="noreferrer"><MessageCircle size={19} /> Preguntar por WhatsApp</a></div>}
-          </aside>
-        </div>
-      )}
+      {cartPanel && <CartDrawer lines={cartLines} preview={cartPanel === "preview"}
+        onKeepOpen={() => { if (cartPanel === "preview") setCartPanel("order"); }}
+        onClose={() => setCartPanel(null)}
+        onCatalog={() => { setCartPanel(null); openCatalog(); }}
+        onQuantityChange={updateQuantity}
+      />}
 
-      {selectedProduct && (
-        <div className="overlay overlay--center" onMouseDown={() => setSelectedProduct(null)}>
-          <article className="product-modal" onMouseDown={(event) => event.stopPropagation()}>
-            <button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Cerrar"><X /></button>
-            <div className="product-modal__image">
-              <ProductImageZoom key={`${selectedProduct.id}-${selectedImage}`} src={(selectedProduct.images?.length ? selectedProduct.images : [selectedProduct.image])[selectedImage]} alt={selectedProduct.name} onOpen={() => { setZoomedProduct(selectedProduct); setZoomScale(1); }} />
-              {selectedProduct.badge && <span className="product-badge">{selectedProduct.badge}</span>}
-              <button className="image-zoom-button" onClick={() => { setZoomedProduct(selectedProduct); setZoomScale(1); }} aria-label="Ampliar fotografía"><ZoomIn size={20} /><span>Ampliar</span></button>
-            </div>
-            <div className="product-modal__content">
-              <small>{selectedProduct.brand} · {selectedProduct.colors.join(", ")} · {selectedProduct.reference}</small>
-              <h3>{selectedProduct.name}</h3>
-              <p>{selectedProduct.description}</p>
-              {(selectedProduct.images?.length || 0) > 1 && <div className="product-thumbnails">{selectedProduct.images!.map((image, index) => <button type="button" className={selectedImage === index ? "active" : ""} onClick={() => setSelectedImage(index)} key={image} aria-label={selectedProduct.badge === "Vista en modelo" ? (index === 0 ? "Ver vista en modelo" : "Ver foto real de la prenda") : `Ver foto ${index + 1}`}><img src={image} alt="" /></button>)}</div>}
-              <div className="product-options">
-                {selectedProduct.sizes.length > 0 && <div><b>Elige tu talla</b><span>{selectedProduct.sizes.map((size) => <button type="button" className={selectedSize === size ? "active" : ""} key={size} onClick={() => setSelectedSize(size)}>{size}{selectedSize === size && <Check size={12} />}</button>)}</span></div>}
-                <div><b>Elige el color</b><span>{selectedProduct.colors.map((color) => <button type="button" className={selectedColor === color ? "active" : ""} key={color} onClick={() => setSelectedColor(color)}>{color}</button>)}</span></div>
-              </div>
-              <div className="product-modal__inquiries">
-                <a className="button button--whatsapp" href={whatsappLink(productMessage(selectedProduct, "retail", selectedSize, selectedColor))} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Consultar este producto</a>
-                <a className="button button--outline" href={whatsappLink(productMessage(selectedProduct, "wholesale", selectedSize, selectedColor))} target="_blank" rel="noreferrer">Soy mayorista · consultar precio{selectedProduct.minimum > 1 ? ` (mín. ${selectedProduct.minimum})` : ""}</a>
-              </div>
-              <button className="modal-whatsapp" onClick={() => { addToCart(selectedProduct, selectedSize, selectedColor); setSelectedProduct(null); }}>Agregar a mi pedido <ShoppingBag size={18} /></button>
-            </div>
-          </article>
-        </div>
-      )}
+      {selectedProduct && <ProductDetails key={selectedProduct.reference}
+        product={selectedProduct}
+        inquiryUrl={(mode, size, color) => whatsappLink(productMessage(selectedProduct, mode, size, color))}
+        onAdd={(size, color) => addToCart(selectedProduct, size, color)}
+        onZoom={src => { setZoomedProduct({ name: selectedProduct.name, src }); setZoomScale(1); }}
+        onClose={() => setSelectedProduct(null)}
+      />}
 
       {zoomedProduct && (
         <div className="zoom-viewer" onMouseDown={() => setZoomedProduct(null)}>
           <div className="zoom-viewer__toolbar" onMouseDown={(event) => event.stopPropagation()}>
-            <span>{zoomedProduct.name}</span>
+            <span>{brandText(zoomedProduct.name)}</span>
             <div>
-              <button onClick={() => setZoomScale((value) => Math.max(1, value - .5))} aria-label="Alejar imagen"><ZoomOut /></button>
+              <button disabled={zoomScale <= 1} onClick={() => changeZoom(zoomScale - .5)} aria-label="Alejar imagen"><ZoomOut /></button>
               <b>{Math.round(zoomScale * 100)}%</b>
-              <button onClick={() => setZoomScale((value) => Math.min(3, value + .5))} aria-label="Acercar imagen"><ZoomIn /></button>
+              <button disabled={zoomScale >= 3} onClick={() => changeZoom(zoomScale + .5)} aria-label="Acercar imagen"><ZoomIn /></button>
               <button onClick={() => setZoomedProduct(null)} aria-label="Cerrar ampliación"><X /></button>
             </div>
           </div>
-          <div className="zoom-viewer__stage" onMouseDown={(event) => event.stopPropagation()}>
-            <img src={(zoomedProduct.images?.length ? zoomedProduct.images : [zoomedProduct.image])[selectedImage]} alt={`Vista ampliada de ${zoomedProduct.name}`} style={{ transform: `scale(${zoomScale})` }} />
+          <div className="zoom-viewer__stage" ref={zoomStageRef} onMouseDown={(event) => event.stopPropagation()}>
+            <div className="zoom-viewer__canvas" style={{ width: `${zoomScale * 100}%`, height: `${zoomScale * 100}%` }}>
+              <img src={zoomedProduct.src} alt={`Vista ampliada de ${zoomedProduct.name}`} />
+            </div>
           </div>
         </div>
       )}
 
-      {toast && <div className="toast"><Check size={17} /> {toast}</div>}
+      {toast && <div className="toast"><Check size={17} /> <span>{brandText(toast)}</span></div>}
     </div>
   );
 }
@@ -916,8 +988,9 @@ function ProductCard({ product, favorite, onFavorite, onOpen }: {
   product: Product;
   favorite: boolean;
   onFavorite: () => void;
-  onOpen: () => void;
+  onOpen: (source: HTMLElement | null) => void;
 }) {
+  const imageRef = useRef<HTMLDivElement>(null);
   const modelPhoto = isModelPhoto(product);
   const imageFocus = modelPhoto
     ? product.category === "Jeans" ? "jeans"
@@ -928,18 +1001,20 @@ function ProductCard({ product, favorite, onFavorite, onOpen }: {
 
   return (
     <article className="product-card">
-      <div className="product-card__image" data-focus={imageFocus} onClick={onOpen}>
-        <img src={product.image} alt={`${product.name}, ${product.brand}, color ${product.colors.join(", ")}`} loading="lazy" />
-        {product.badge && <span className={`product-badge ${product.badge === "Oferta" ? "product-badge--sale" : ""}`}>{product.badge}</span>}
-        <button className={`favorite-button ${favorite ? "active" : ""}`} onClick={(event) => { event.stopPropagation(); onFavorite(); }} aria-label="Guardar en favoritos"><Heart size={19} fill={favorite ? "currentColor" : "none"} /></button>
-        <button className="quick-view" onClick={(event) => { event.stopPropagation(); onOpen(); }} aria-label={`Inspeccionar ${product.name}`}><ZoomIn size={17} /><span>Inspeccionar</span></button>
+      <div className="product-card__image" ref={imageRef} data-focus={imageFocus}>
+        <StorePhoto key={product.image} src={product.image} alt={`${product.name}, ${product.brand}, color ${product.colors.join(", ")}`} loading="lazy" />
+        <button className={`favorite-button ${favorite ? "active" : ""}`} onClick={onFavorite} aria-pressed={favorite} aria-label="Guardar en favoritos"><Heart size={19} fill={favorite ? "currentColor" : "none"} /></button>
       </div>
       <div className="product-card__body">
-        <div className="product-card__tags"><span>{product.brand}</span><span>{product.colors.join(", ")}</span></div>
-        <h3 onClick={onOpen}>{product.name}</h3>
-        <span className="product-card__ref">Ref. {product.reference}</span>
-        <div className="product-card__sizes">{product.sizes.length ? product.sizes.slice(0, 5).map((size) => <span key={size}>{size}</span>) : <span>Tallas por consultar</span>}</div>
-        <button className="add-button" onClick={onOpen} aria-label={`Ver opciones de ${product.name}`}><ArrowRight size={17} /><span>Ver producto</span></button>
+        <small className="product-card__brand">{product.brand}</small>
+        <h3>{product.name}</h3>
+        <p className="product-card__details">{product.colors.join(" · ") || "Color por confirmar"}</p>
+        <div className="product-card__foot">
+          <span className="product-card__swatches" aria-hidden="true">{[...new Set(product.colors.flatMap(label => label.split(/,\s*/)))].map(color =>
+            <i key={color} style={{ background: swatchBackground(color) }} />
+          )}</span>
+          <button className="product-open product-card__plus" aria-haspopup="dialog" aria-label={`Ver ${product.name}`} onClick={() => onOpen(imageRef.current)}><Plus size={14} /></button>
+        </div>
       </div>
     </article>
   );
@@ -959,10 +1034,18 @@ function FilterOptions({ brand, gender, size, color, brands, sizes, colors, onBr
   onColor: (value: string) => void;
 }) {
   return <div className="filter-options">
-    <fieldset><legend>Marca</legend>{brands.map((item) => <label key={item}><input type="radio" name="brand" checked={brand === item} onChange={() => onBrand(item)} /><span>{item}</span></label>)}</fieldset>
-    <fieldset><legend>Para</legend><div className="option-pills">{genders.map((item) => <button key={item} className={gender === item ? "active" : ""} onClick={() => onGender(item)}>{item}</button>)}</div></fieldset>
-    <fieldset><legend>Talla</legend><div className="option-pills">{sizes.map((item) => <button key={item} className={size === item ? "active" : ""} onClick={() => onSize(item)}>{item}</button>)}</div></fieldset>
-    <fieldset><legend>Color</legend><div className="option-pills">{colors.map((item) => <button key={item} className={color === item ? "active" : ""} onClick={() => onColor(item)}>{item}</button>)}</div></fieldset>
+    {[
+      { label: "Marca", value: brand, options: brands, change: onBrand },
+      { label: "Para", value: gender, options: genders, change: onGender },
+      { label: "Talla", value: size, options: sizes, change: onSize },
+      { label: "Color", value: color, options: colors, change: onColor },
+    ].map(({ label, value, options, change }) => (
+      <label key={label}>{label}
+        <select value={value} onChange={(event) => change(event.target.value)}>
+          {options.map((item) => <option key={item}>{item}</option>)}
+        </select>
+      </label>
+    ))}
   </div>;
 }
 
