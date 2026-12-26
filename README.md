@@ -16,6 +16,12 @@ npm run build
 npm run preview
 ```
 
+Para probar el administrador y el almacenamiento:
+
+```bash
+npm test
+```
+
 ## Personalización
 
 - Número de WhatsApp: `src/config.ts`
@@ -42,21 +48,34 @@ El número de WhatsApp configurado es `573218001878`. Los productos y marcas inc
 Para guardar los productos en PostgreSQL de Supabase y las fotos en Cloudflare R2, sigue la [guía de conexión](docs/SUPABASE.md). El panel `/admin` funciona con Netlify Blobs hasta configurar los servicios.
 
 1. Abre `/admin` en el sitio y selecciona varias fotos JPG, PNG o WebP (hasta 15 MB cada una).
-2. La página sugiere grupos por nombre de archivo y parecido visual. Revisa cada grupo: puedes mover fotos, separarlas y elegir la portada.
-3. Completa nombre, referencia única, marca, categoría, tallas, colores y demás datos. Pulsa **Publicar productos** para mostrarlos directamente en la tienda.
-4. Si quieres un respaldo, pulsa **Descargar respaldo**. Ese archivo también se puede importar en este proyecto con `npm run import:catalog -- ruta/al/archivo-descargado.json` y volver a desplegar el sitio.
+2. Las fotos con el mismo nombre (`chaqueta azul 1`, `chaqueta azul 2`) quedan en la misma prenda; las demás se separan. Puedes unir productos, mover fotos y elegir la portada.
+3. Completa nombre y referencia única (el botón **Sugerir** propone la siguiente) y los demás datos. Pulsa **Publicar** para mostrar los productos listos; los incompletos se quedan en el lote. Las tallas vacías aparecen "por confirmar" en la tienda.
+4. Si quieres un respaldo, pulsa **Guardar copia**. Ese archivo también se puede importar en este proyecto con `npm run import:catalog -- ruta/al/archivo-descargado.json` y volver a desplegar el sitio.
 
-El catálogo migrado muestra las referencias depuradas y sus fotos con fondo blanco. El panel permite subir nuevas fotos con otros fondos: reduce automáticamente las imágenes a un máximo de 1200 píxeles y las convierte a WebP. Si vuelves a publicar una referencia, se actualiza ese producto. Los grupos son sugerencias: confirma siempre que las fotos correspondan a la misma prenda.
+El catálogo migrado muestra las referencias depuradas y sus fotos con fondo blanco. El panel permite subir nuevas fotos con otros fondos: reduce automáticamente las imágenes a un máximo de 1200 píxeles y las convierte a WebP. Si publicas una referencia que ya existe, el panel pide confirmar antes de reemplazar ese producto.
 
 En **Productos** dentro de `/admin` puedes buscar y editar cualquier referencia visible en la tienda, tanto las cargadas desde el panel como las incluidas en `public/catalog-products.json`. Puedes cambiar sus datos, agregar o reordenar fotos y retirarlas. Los cambios hechos en el panel prevalecen sobre el catálogo incluido en el proyecto; una referencia retirada no reaparece al recargar. Sin configurar los servicios, productos y fotos subidas se guardan en Netlify Blobs. Con Supabase y R2 activados, el catálogo se guarda en PostgreSQL y las fotos nuevas en R2. Al guardar o eliminar, las fotos subidas al panel que ya no usa ningún producto se borran de su almacenamiento.
 
-El panel `/admin` tiene un resumen del catálogo, una lista de productos, carga masiva y promociones. En **Promociones** puedes crear banners para la portada o destacar productos visibles, activar y pausar cada campaña, y editar su texto. La foto se toma del producto seleccionado, por lo que no se almacena una copia adicional. Las cifras del resumen son productos, fotos, categorías y campañas activas; no representan visitas ni ventas por WhatsApp.
+El panel `/admin` está en `src/admin/`. Tiene un resumen con los datos por completar, los productos, la carga masiva y las promociones. La portada muestra un banner y hasta tres destacados; las demás campañas activas quedan en espera. Al cambiar la referencia de una prenda, sus promociones la siguen; al eliminarla, quedan pausadas. En **Promociones** puedes crear banners para la portada o destacar productos visibles, activar y pausar cada campaña, y editar su texto. La foto se toma del producto seleccionado, por lo que no se almacena una copia adicional. Las cifras del resumen no representan visitas ni ventas por WhatsApp.
+
+### Ventas
+
+En **Ventas** se registra lo que se vende en la tienda o por WhatsApp:
+
+- Se elige quién vende y se tocan las categorías (camisetas, jeans, chaquetas…), una prenda del catálogo u **Otra**. **Total** cobra una cuenta completa sin detallar prendas.
+- El precio se escribe al vender; el panel propone el sugerido de la categoría o el último cobrado. Esos precios son privados y nunca aparecen en la tienda.
+- **Ajustes** agrega descuento y envío. El cliente puede ser genérico o personalizado, y el cobro admite efectivo (con cambio), transferencia o tarjeta.
+- **Vendedores** y **Productos → Categorías de caja** administran a quienes venden y los nombres, precios y fotos de la caja.
+- **Historial** muestra lo vendido, el dinero recibido y lo que deben, por día, semana o mes, y descarga un archivo para Excel. Desde cada venta se cobra el saldo, se imprime el recibo (80 mm), se envía por WhatsApp o se anula.
+- Anular no borra la venta: registra la devolución del dinero con la fecha del día. Para un cambio de prenda, anula la venta y registra la nueva.
+
+Las ventas se guardan en Netlify Blobs (almacén `catalog-501-sales`, un documento por mes) y solo se consultan con la clave del panel. Las registradas en `localhost` quedan en ese computador, separadas de las del sitio publicado. El módulo no controla inventario y el recibo no reemplaza la factura electrónica.
 
 ### Configuración de Netlify
 
 En el proyecto `501m` de Netlify, crea la variable de entorno `CATALOG_ADMIN_PASSWORD` con una clave larga y privada (mínimo 16 caracteres recomendado), disponible para **Functions**, y haz un nuevo despliegue. No guardes la clave en el repositorio ni como variable `VITE_`: `/admin` la envía por HTTPS a la función y la mantiene solo en memoria durante la sesión. Las nuevas publicaciones aparecen sin hacer otro despliegue. Las funciones están en `netlify/functions/`. Para activar Supabase y R2, añade también las variables de la [guía de conexión](docs/SUPABASE.md).
 
-Para probar el administrador sin clave en tu computador, ejecuta `npm run dev` y abre `http://localhost:5173/admin`. Ese comando inicia la tienda y las funciones de Netlify; Netlify Blobs usa un almacén local de prueba. Si ya tienes abierto el servidor anterior, detenlo con Ctrl+C antes de volver a ejecutar el comando. En la URL pública `501m.netlify.app`, la publicación sigue bloqueada hasta configurar `CATALOG_ADMIN_PASSWORD`.
+Para probar el administrador sin clave en tu computador, ejecuta `npm run dev` y abre `http://localhost:5173/admin`. Ese comando inicia la tienda y las funciones de Netlify (Vite usa el puerto interno 5184); Netlify Blobs usa un almacén local de prueba. Si ya tienes abierto el servidor anterior, detenlo con Ctrl+C antes de volver a ejecutar el comando. En la URL pública `501m.netlify.app`, la publicación sigue bloqueada hasta configurar `CATALOG_ADMIN_PASSWORD`.
 
 ## Revisión de una carpeta de fotos
 

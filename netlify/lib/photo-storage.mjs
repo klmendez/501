@@ -60,7 +60,7 @@ export async function savePhoto(id, data, contentType) {
 }
 
 export async function photoExists(id, fromR2 = Boolean(r2Config())) {
-  if (!fromR2) return Boolean(await getStore({ name: "catalog-501-photos", consistency: "strong" }).getWithMetadata(id));
+  if (!fromR2) return Boolean(await getStore({ name: "catalog-501-photos", consistency: "strong" }).getMetadata(id));
   const settings = r2Config();
   if (!settings) throw new Error("Cloudflare R2 no está configurado.");
   try {

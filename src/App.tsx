@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Check,
@@ -29,10 +29,9 @@ import { finishStoreLoading } from "./storeLoading";
 import { CartDrawer, SharedOrder, type CartLine } from "./StoreOrder";
 import ProductDetails from "./ProductDetails";
 import { isModelPhoto, StorePhoto } from "./ProductPhoto";
-import BulkUpload from "./BulkUpload";
 import { categories, products, type Category, type Product } from "./data";
 import { WHATSAPP_PHONE } from "./config";
-import type { Promotion } from "./promotions";
+import { visiblePromotions, type Promotion } from "./promotions";
 
 type Mode = "retail" | "wholesale";
 type CartItem = { productId: number; size: string; color: string; quantity: number };
@@ -254,9 +253,12 @@ function productMessage(product: Product, mode: Mode, size: string, color: strin
   return `Hola, quiero saber el precio de este producto: ${product.name} (ref. ${product.reference}), ${details}.\n${productLink(product)}`;
 }
 
+// El panel se descarga aparte: los clientes de la tienda no lo cargan.
+const AdminApp = lazy(() => import("./admin/AdminApp"));
+
 function App() {
   const { pathname } = useLocation();
-  return /^\/admin\/?$/.test(pathname) ? <BulkUpload /> : <Storefront />;
+  return /^\/admin\/?$/.test(pathname) ? <Suspense fallback={null}><AdminApp /></Suspense> : <Storefront />;
 }
 
 function Storefront() {
@@ -324,9 +326,7 @@ function Storefront() {
   const featuredBrands = brands.slice(1).filter((item) => item !== "Sin marca identificada");
   const logoBrands = featuredBrands.filter((name) => name in brandLogoFiles);
   const carouselBrands = logoBrands.length > 0 ? logoBrands : featuredBrands;
-  const campaignItems = promotions.filter((promotion) => promotion.active).map((promotion) => ({ promotion, product: catalogProducts.find((item) => item.reference === promotion.productReference) })).filter((item): item is { promotion: Promotion; product: Product } => Boolean(item.product));
-  const bannerCampaign = campaignItems.find((item) => item.promotion.placement === "banner");
-  const featuredCampaigns = campaignItems.filter((item) => item.promotion.placement === "destacado");
+  const { banner: bannerCampaign, featured: featuredCampaigns } = visiblePromotions(promotions, catalogProducts);
   const page = location.pathname === "/catalogo" ? "catalogo"
     : location.pathname === "/categorias" ? "categorias"
       : location.pathname.startsWith("/categorias/") ? "categoria"
@@ -695,7 +695,7 @@ function Storefront() {
         {featuredCampaigns.length > 0 && <section className="section store-campaign-featured">
           <div className="container">
             <div className="section-heading"><h2><LineTitle text="En primer plano" /></h2></div>
-            <div className="store-campaign-featured__grid">{featuredCampaigns.slice(0, 3).map(({ promotion, product }) => (
+            <div className="store-campaign-featured__grid">{featuredCampaigns.map(({ promotion, product }) => (
               <button type="button" key={promotion.id} onClick={() => openProduct(product)}>
                 <img src={product.image} alt="" loading="lazy" />
                 <h3>{brandText(promotion.title)}</h3>

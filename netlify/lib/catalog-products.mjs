@@ -14,8 +14,17 @@ export function visibleProducts(data) {
   const { products, deletedReferences } = catalogState(data);
   const hidden = new Set(deletedReferences);
   const overridden = new Set(products.map((product) => product.reference));
-  return [
-    ...products.filter((product) => !hidden.has(product.reference)),
-    ...staticProducts.filter((product) => !hidden.has(product.reference) && !overridden.has(product.reference)),
-  ];
+  const shown = products.filter((product) => !hidden.has(product.reference));
+  const byId = new Map(shown.map((product) => [product.id, product]));
+  const placed = new Set();
+  // Una prenda del catálogo incluido conserva su lugar al editarla, aunque cambie de referencia.
+  const catalog = staticProducts.flatMap((product) => {
+    const edited = byId.get(product.id);
+    if (edited && (edited.reference === product.reference || hidden.has(product.reference))) {
+      placed.add(edited);
+      return [edited];
+    }
+    return hidden.has(product.reference) || overridden.has(product.reference) ? [] : [product];
+  });
+  return [...shown.filter((product) => !placed.has(product)), ...catalog];
 }

@@ -8,4 +8,4 @@
 [dev]
   framework = "#custom"
   command = "npm run dev:vite"
-  targetPort = 5174
+  targetPort = 5184

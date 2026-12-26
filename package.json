@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "netlify dev --offline --no-open --port 5173",
-    "dev:vite": "vite --port 5174 --strictPort",
+    "dev:vite": "vite --port 5184 --strictPort",
     "build": "tsc -b && vite build",
     "import:catalog": "node scripts/import-catalog.mjs",
     "migrate:supabase": "node scripts/migrate-to-supabase.mjs",
     "curate:catalog": "node scripts/curate-static-catalog.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"netlify/lib/*.test.mjs\""
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",

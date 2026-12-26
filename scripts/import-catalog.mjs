@@ -49,9 +49,10 @@ for (const item of input.products) {
     image: images[0],
     images,
     minimum: Math.max(1, Number(item.minimum) || 1),
-    sizes: Array.isArray(item.sizes) && item.sizes.length ? item.sizes : ["Única"],
-    colors: Array.isArray(item.colors) && item.colors.length ? item.colors : ["Por confirmar"],
+    sizes: Array.isArray(item.sizes) && item.sizes.length ? item.sizes : [],
+    colors: Array.isArray(item.colors) && item.colors.length ? item.colors : [],
     description: typeof item.description === "string" ? item.description : "",
+    badge: typeof item.badge === "string" && item.badge ? item.badge : undefined,
   });
 }
 
