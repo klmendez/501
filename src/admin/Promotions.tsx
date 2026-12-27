@@ -40,7 +40,7 @@ export default function Promotions({ password, products, campaigns, ask, notify,
       <button type="button" className="adm-btn adm-btn--icon adm-btn--quiet-danger" disabled={busy} onClick={() => void remove(promotion)} aria-label={`Eliminar ${promotion.title}`}><Trash2 size={16} /></button>
     </div>;
   };
-  return <div className="adm-cash">
+  return <div className="adm-cash adm-promos">
     <div className="adm-head"><h1>Promociones</h1><button type="button" className="adm-btn adm-btn--primary" disabled={!products.length} onClick={() => onNew("banner")}><Plus size={18} />Nueva promoción</button></div>
     <section>
       <h2>Banner de portada</h2>

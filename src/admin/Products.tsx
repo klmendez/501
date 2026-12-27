@@ -18,7 +18,7 @@ export default function Products({ products, filters, onFilters, onEdit }: { pro
   }, [products, query, gap]);
   const visible = category ? matching.filter((product) => product.category === category) : matching;
   const filtered = Boolean(query || category || gap);
-  return <>
+  return <div className="adm-products">
     <div className="adm-head">
       <h1>Productos</h1>
       <div className="adm-actions">
@@ -36,7 +36,7 @@ export default function Products({ products, filters, onFilters, onEdit }: { pro
       {name || "Todos"} <span>{name ? matching.filter((product) => product.category === name).length : matching.length}</span>
     </button>)}</div>
     <p className="adm-note" role="status">{count(visible.length, "prenda", "prendas")}{filtered && <> · <button type="button" className="adm-link" onClick={() => onFilters({ query: "", category: "", gap: "" })}>Quitar filtros</button></>}</p>
-    {visible.length ? <ul className="adm-cash__people">{visible.map((product) => {
+    {visible.length ? <ul className="adm-cash__people adm-products__list">{visible.map((product) => {
       const pending = gaps.filter((item) => item.id !== "fotos" && item.test(product));
       return <li key={product.reference}><button type="button" className="adm-cash__row adm-product-row" onClick={() => onEdit(product)}>
         <img src={product.image} alt="" loading="lazy" />
@@ -46,5 +46,5 @@ export default function Products({ products, filters, onFilters, onEdit }: { pro
         <ChevronRight size={18} aria-hidden="true" />
       </button></li>;
     })}</ul> : <div className="adm-empty"><h2>{products.length ? "Ninguna prenda coincide" : "Aún no hay prendas"}</h2><p>{products.length ? "Prueba con otra palabra o quita los filtros." : "Sube fotos para crear las primeras."}</p></div>}
-  </>;
+  </div>;
 }

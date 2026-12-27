@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { adminRequest, errorText } from "./api";
 import type { Notify } from "./AdminApp";
@@ -7,6 +7,7 @@ import { count } from "./fields";
 import SaleDetail from "./SaleDetail";
 import { balanceOf, bogotaDay, cop, itemsSummary, movePeriod, periodLabel, periodRange, salesCsv, salesTotals, saleStatus, sellerName, shift, shortTime, type Period, type Sale, type SalesBook } from "./sales";
 import { Choice, type Ask } from "./ui";
+import { useDesk } from "./useDesk";
 
 type Filter = "todas" | "cobrar" | "anuladas";
 type ViewPeriod = Period | "personalizado";
@@ -18,6 +19,7 @@ export default function SalesHistory({ password, ask, notify, reload, dailyBook,
   password: string; ask: Ask; notify: Notify; reload: () => Promise<unknown>; dailyBook: { day: string; book: SalesBook } | null;
   initialFilter?: Filter; initialSeller?: string; summary?: boolean;
 }) {
+  const desk = useDesk();
   const today = bogotaDay(new Date());
   const [period, setPeriod] = useState<ViewPeriod>("dia");
   const [day, setDay] = useState(today);
@@ -113,6 +115,72 @@ export default function SalesHistory({ password, ask, notify, reload, dailyBook,
     </tr>)}</tbody>
   </table>;
 
+  const selected = shown.find((sale) => sale.number === open);
+  const saleDetail = (sale: Sale) => <SaleDetail key={sale.number} password={password} sale={sale} ask={ask} notify={notify} onSaved={async (saved) => {
+            setLoaded((current) => current && {
+              ...current,
+              book: {
+                ...current.book,
+                sales: current.book.sales.map((item) => item.number === saved.number ? saved : item),
+                pending: current.book.pending.flatMap((item) => item.number !== saved.number ? [item] : balanceOf(saved) ? [saved] : []),
+              },
+            });
+            setRefresh((version) => version + 1);
+            await reload();
+          }} />;
+  const positions = <table className="adm-cash-report__table adm-cash-report__positions">
+              <caption className="adm-hidden">Vendedores ordenados por monto vendido y número de ventas</caption>
+              <thead><tr><th scope="col">Puesto</th><th scope="col">Vendedor</th><th scope="col">Ventas</th><th scope="col">Vendido</th></tr></thead>
+              <tbody>{ranking.map((row) => <tr key={row.id}>
+                <td>{row.place}º</td><th scope="row">{row.name}</th><td>{row.count}</td><td>{cop(row.sold)}</td>
+              </tr>)}</tbody>
+            </table>;
+  const topList = totals && <ul className="adm-cash__people">{totals.top.map(([name, quantity]) => <li key={name}><div className="adm-cash__row"><span>{name}</span><strong>{count(quantity, "unidad", "unidades")}</strong></div></li>)}</ul>;
+  const weekSection = week.length > 0 && <section className="adm-cash-report__section">
+        <h2>Vendido por día</h2>
+        <ul className="adm-cash-report__week">{week.map((item) => <li key={item.date}><button type="button" disabled={item.date > today} onClick={() => { setDay(item.date); setPeriod("dia"); setOpen(""); }}>
+          <span>{item.label}</span><i aria-hidden="true"><b style={{ width: `${item.sold / peak * 100}%` }} /></i><strong>{cop(item.sold)}</strong>
+        </button></li>)}</ul>
+      </section>;
+  const listSection = totals && <section className="adm-cash-report__section adm-cash-report__list">
+        <div className="adm-cash-report__filters">
+          {!summary && sellerFilter}
+          <select aria-label="Estado de venta" value={filter} onChange={(event) => { setOpen(""); setFilter(event.target.value as Filter); }}>
+            <option value="todas">Todas</option><option value="cobrar">Pendientes</option><option value="anuladas">Anuladas</option>
+          </select>
+          <button type="button" className="adm-btn adm-btn--filled adm-btn--icon" aria-label="Descargar Excel" title="Descargar Excel" onClick={download} disabled={!shown.length}><Download size={18} /></button>
+        </div>
+        {!summary && !desk && leader && <div className="adm-cash-report__ranking">
+          <div className="adm-cash-report__leader">
+            <div>
+              <p className="adm-note">{leaders.length > 1 ? "Empate en el primer lugar" : rankingLabel}</p>
+              <strong>{leaders.length > 1 ? count(leaders.length, "vendedor", "vendedores") : leader.name}</strong>
+              <p className="adm-note">{cop(leader.sold)} · {count(leader.count, "venta", "ventas")}{leaders.length > 1 && " por persona"}</p>
+            </div>
+            <button type="button" className="adm-btn adm-btn--filled" aria-label="Ranking de vendedores" aria-expanded={rankingOpen} aria-controls="report-seller-ranking" onClick={() => setRankingOpen(!rankingOpen)}>Ranking<ChevronDown size={15} aria-hidden="true" /></button>
+          </div>
+          <div id="report-seller-ranking" hidden={!rankingOpen}>
+            {positions}
+          </div>
+        </div>}
+        <div className="adm-cash-report__list-head">
+          <h2>{count(shown.length, "venta", "ventas")}</h2>
+          {filter === "todas" && <p>Vendido <strong>{cop(totals.sold)}</strong></p>}
+          {filter === "cobrar" && <p>Saldo total <strong>{cop(totals.owed)}</strong></p>}
+        </div>
+        {shown.length ? [...groups].map(([date, sales]) => <div key={date}>
+          {date && <h3 className="adm-cash-report__date">{date === today ? "Hoy · " : ""}{dateLabel(date)}</h3>}
+          <ul className="adm-cash-report__sales">{sales.map((sale) => <li key={sale.number}>
+          <button type="button" className="adm-cash__row" aria-expanded={open === sale.number} aria-controls={open === sale.number ? `detail-${sale.number}` : undefined} onClick={() => setOpen(open === sale.number ? "" : sale.number)}>
+            <span className="adm-cash-report__sale-info"><strong>{itemsSummary(sale)}</strong><small>{shortTime(sale.createdAt)} · {sellerName(sale, sellers)}{sale.customer && ` · ${sale.customer.name}`}</small></span>
+            <span className="adm-cash-report__amount"><strong>{cop(sale.total)}</strong><small>{balanceOf(sale) ? `Debe ${cop(balanceOf(sale))}` : saleStatus(sale)}</small></span>
+            <span className="adm-cash-report__expand" aria-hidden="true"><ChevronDown size={17} /></span>
+          </button>
+          {open === sale.number && !desk && saleDetail(sale)}
+          </li>)}</ul>
+        </div>) : <p className="adm-note">{filter === "cobrar" ? "No hay saldos pendientes." : filter === "anuladas" ? "No hay ventas anuladas." : "No hay ventas en este periodo."}</p>}
+      </section>;
+
   return <div className={`adm-cash-report ${summary ? "" : "adm-cash-report--history"}`}>
     {summary && <div className="adm-head"><h1>Resumen de ventas</h1><Link className="adm-btn adm-btn--primary" aria-label="Nueva venta" to="/admin#ventas">Nueva</Link></div>}
     <div className="adm-period">
@@ -134,76 +202,35 @@ export default function SalesHistory({ password, ask, notify, reload, dailyBook,
     {validRange && !book && !error && <p className="adm-loading" role="status">Cargando ventas…</p>}
     {scoped && totals && <>
       {summary && periodTotals}
-      {week.length > 0 && <section className="adm-cash-report__section">
-        <h2>Vendido por día</h2>
-        <ul className="adm-cash-report__week">{week.map((item) => <li key={item.date}><button type="button" disabled={item.date > today} onClick={() => { setDay(item.date); setPeriod("dia"); setOpen(""); }}>
-          <span>{item.label}</span><i aria-hidden="true"><b style={{ width: `${item.sold / peak * 100}%` }} /></i><strong>{cop(item.sold)}</strong>
-        </button></li>)}</ul>
-      </section>}
+      {desk ? <div className="adm-desk-columns">
+        <div>
+          {weekSection}
+          {listSection}
+        </div>
+        <aside className="adm-desk-side" aria-label={selected ? "Detalle de la venta" : "Resumen del periodo"}>{selected ? <>
+          <header className="adm-desk-side__head"><h2>Detalle</h2><button type="button" className="adm-btn adm-btn--filled adm-btn--icon" aria-label="Cerrar detalle" onClick={() => setOpen("")}><X size={18} /></button></header>
+          {saleDetail(selected)}
+        </> : <>
+          {!summary && <section><h2>Resumen del periodo</h2>{periodTotals}</section>}
+          {!summary && ranking.length > 0 && <section><h2>Ranking de vendedores</h2>{positions}</section>}
+          {summary && sellerTable && <section><h2>Ventas por vendedor</h2>{sellerTable}</section>}
+          {totals.byMethod.some((item) => item.amount) && <section><h2>Cómo pagaron</h2><ul className="adm-cash__people">{totals.byMethod.filter((item) => item.amount).map((item) => <li key={item.method}><div className="adm-cash__row"><span>{item.method}</span><strong>{cop(item.amount)}</strong></div></li>)}</ul></section>}
+          {totals.top.length > 0 && <section><h2>Prendas más vendidas</h2>{topList}</section>}
+          {!totals.count && !totals.collected && <p className="adm-desk-side__empty">Aquí verás el resumen cuando haya ventas.</p>}
+        </>}</aside>
+      </div> : <>
+      {weekSection}
       {summary && sellerTable && <section className="adm-cash-report__section">
         <h2>Ventas por vendedor</h2>
         {sellerTable}
       </section>}
-      <section className="adm-cash-report__section adm-cash-report__list">
-        <div className="adm-cash-report__filters">
-          {!summary && sellerFilter}
-          <select aria-label="Estado de venta" value={filter} onChange={(event) => { setOpen(""); setFilter(event.target.value as Filter); }}>
-            <option value="todas">Todas</option><option value="cobrar">Pendientes</option><option value="anuladas">Anuladas</option>
-          </select>
-          <button type="button" className="adm-btn adm-btn--filled adm-btn--icon" aria-label="Descargar Excel" title="Descargar Excel" onClick={download} disabled={!shown.length}><Download size={18} /></button>
-        </div>
-        {!summary && leader && <div className="adm-cash-report__ranking">
-          <div className="adm-cash-report__leader">
-            <div>
-              <p className="adm-note">{leaders.length > 1 ? "Empate en el primer lugar" : rankingLabel}</p>
-              <strong>{leaders.length > 1 ? count(leaders.length, "vendedor", "vendedores") : leader.name}</strong>
-              <p className="adm-note">{cop(leader.sold)} · {count(leader.count, "venta", "ventas")}{leaders.length > 1 && " por persona"}</p>
-            </div>
-            <button type="button" className="adm-btn adm-btn--filled" aria-label="Ranking de vendedores" aria-expanded={rankingOpen} aria-controls="report-seller-ranking" onClick={() => setRankingOpen(!rankingOpen)}>Ranking<ChevronDown size={15} aria-hidden="true" /></button>
-          </div>
-          <div id="report-seller-ranking" hidden={!rankingOpen}>
-            <table className="adm-cash-report__table adm-cash-report__positions">
-              <caption className="adm-hidden">Vendedores ordenados por monto vendido y número de ventas</caption>
-              <thead><tr><th scope="col">Puesto</th><th scope="col">Vendedor</th><th scope="col">Ventas</th><th scope="col">Vendido</th></tr></thead>
-              <tbody>{ranking.map((row) => <tr key={row.id}>
-                <td>{row.place}º</td><th scope="row">{row.name}</th><td>{row.count}</td><td>{cop(row.sold)}</td>
-              </tr>)}</tbody>
-            </table>
-          </div>
-        </div>}
-        <div className="adm-cash-report__list-head">
-          <h2>{count(shown.length, "venta", "ventas")}</h2>
-          {filter === "todas" && <p>Vendido <strong>{cop(totals.sold)}</strong></p>}
-          {filter === "cobrar" && <p>Saldo total <strong>{cop(totals.owed)}</strong></p>}
-        </div>
-        {shown.length ? [...groups].map(([date, sales]) => <div key={date}>
-          {date && <h3 className="adm-cash-report__date">{date === today ? "Hoy · " : ""}{dateLabel(date)}</h3>}
-          <ul className="adm-cash-report__sales">{sales.map((sale) => <li key={sale.number}>
-          <button type="button" className="adm-cash__row" aria-expanded={open === sale.number} aria-controls={open === sale.number ? `detail-${sale.number}` : undefined} onClick={() => setOpen(open === sale.number ? "" : sale.number)}>
-            <span className="adm-cash-report__sale-info"><strong>{itemsSummary(sale)}</strong><small>{shortTime(sale.createdAt)} · {sellerName(sale, sellers)}{sale.customer && ` · ${sale.customer.name}`}</small></span>
-            <span className="adm-cash-report__amount"><strong>{cop(sale.total)}</strong><small>{balanceOf(sale) ? `Debe ${cop(balanceOf(sale))}` : saleStatus(sale)}</small></span>
-            <span className="adm-cash-report__expand" aria-hidden="true"><ChevronDown size={17} /></span>
-          </button>
-          {open === sale.number && <SaleDetail key={sale.number} password={password} sale={sale} ask={ask} notify={notify} onSaved={async (saved) => {
-            setLoaded((current) => current && {
-              ...current,
-              book: {
-                ...current.book,
-                sales: current.book.sales.map((item) => item.number === saved.number ? saved : item),
-                pending: current.book.pending.flatMap((item) => item.number !== saved.number ? [item] : balanceOf(saved) ? [saved] : []),
-              },
-            });
-            setRefresh((version) => version + 1);
-            await reload();
-          }} />}
-          </li>)}</ul>
-        </div>) : <p className="adm-note">{filter === "cobrar" ? "No hay saldos pendientes." : filter === "anuladas" ? "No hay ventas anuladas." : "No hay ventas en este periodo."}</p>}
-      </section>
+      {listSection}
       {!summary && <details className="adm-cash-report__breakdown">
         <summary className="adm-btn adm-btn--filled" aria-label="Resumen del periodo">Resumen<ChevronDown size={15} aria-hidden="true" /></summary>
         {periodTotals}
       </details>}
-      {summary && totals.top.length > 0 && <section className="adm-cash-report__section"><h2>Prendas más vendidas</h2><ul className="adm-cash__people">{totals.top.map(([name, quantity]) => <li key={name}><div className="adm-cash__row"><span>{name}</span><strong>{count(quantity, "unidad", "unidades")}</strong></div></li>)}</ul></section>}
+      {summary && totals.top.length > 0 && <section className="adm-cash-report__section"><h2>Prendas más vendidas</h2>{topList}</section>}
+      </>}
     </>}
   </div>;
 }

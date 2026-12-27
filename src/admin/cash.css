@@ -256,6 +256,19 @@
 .adm-cash-detail__client > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; }
 .adm-cash-detail__client dd { margin: 0; overflow-wrap: anywhere; }
 
+/* Clientes */
+.adm-clients__filters { display: flex; gap: 8px; }
+.adm-cash-report .adm-clients__filters select { height: auto; flex: none; padding: 0 8px; border: 0; border-radius: 10px; background: #f0f0f2; color: var(--black); font: inherit; font-size: 14px; }
+.adm-clients .adm-desk-columns > section { margin: 0; }
+.adm-client { display: grid; gap: 14px; padding: 6px 0 18px; }
+.adm-client h3 { margin-top: 4px; }
+.adm-client > .adm-actions > * { flex: 1 1 0; min-width: max-content; border-radius: 9px; }
+.adm-client__owed { color: var(--red-dark); }
+.adm-client__sale > strong { display: block; line-height: 1.35; }
+.adm-client__sale i { font-style: normal; font-weight: 400; }
+.adm-clients__date { white-space: nowrap; }
+.adm-clients__more { margin-top: 12px; }
+
 @media (max-width: 820px) {
   .adm-shell--cash .adm-main { padding-top: 0; }
   .adm-shell--cash .adm-rail { background: var(--cash-red); }

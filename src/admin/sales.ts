@@ -36,6 +36,7 @@ export const saleStatus = (sale: Sale) => sale.cancelledAt ? "Anulada" : balance
 const zone = "America/Bogota";
 export const bogotaDay = (date: string | Date) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(date));
 export const longDate = (date: string) => new Date(date).toLocaleString("es-CO", { timeZone: zone, day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+export const dateOnly = (date: string) => new Date(date).toLocaleDateString("es-CO", { timeZone: zone, day: "numeric", month: "short", year: "numeric" });
 export const shortTime = (date: string) => new Date(date).toLocaleTimeString("es-CO", { timeZone: zone, hour: "numeric", minute: "2-digit" });
 
 export const shift = (day: string, change: { days?: number; months?: number }) => {

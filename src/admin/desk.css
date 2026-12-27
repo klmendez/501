@@ -1,0 +1,109 @@
+/* Solo computador. Todo va dentro de un ancho mínimo para que el celular no cambie. */
+.adm-nav-desk { display: none !important; }
+@media (min-width: 821px) {
+  .adm-rail nav .adm-nav-desk { display: flex !important; }
+  .adm-rail nav .adm-nav-phone { display: none; }
+  .adm-main { max-width: 1720px; margin: 0; }
+  .adm-cash, .adm-cash-nav, .adm-cash-report, .adm-cash-report--history { max-width: none; }
+
+  /* Productos: categorías fijas a la izquierda y tarjetas a la derecha */
+  .adm-products { display: grid; grid-template-columns: 176px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 0 32px; align-items: start; }
+  .adm-products > * { grid-column: 2; }
+  .adm-products > .adm-head { grid-column: 1 / -1; }
+  .adm-products > .adm-tabs { position: sticky; top: 20px; grid-area: 2 / 1 / span 3; flex-direction: column; gap: 2px; margin: 0; border: 0; }
+  .adm-products > .adm-tabs button { min-height: 42px; justify-content: space-between; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; letter-spacing: 0; }
+  .adm-products > .adm-tabs button:hover { background: var(--soft); }
+  .adm-products > .adm-tabs button[aria-pressed="true"] { background: var(--black); color: #fff; }
+  .adm-products > .adm-note { margin: 12px 0; }
+  .adm-products__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 24px 16px; border: 0; }
+  .adm-products__list > li { border: 0 !important; }
+  .adm-products__list .adm-product-row { display: grid; min-height: 0; align-content: start; gap: 8px; padding: 0; }
+  .adm-products__list .adm-product-row > img:first-child { width: 100%; height: auto; border-radius: 12px; aspect-ratio: 4 / 5; }
+  .adm-products__list .adm-product-row strong { display: block; line-height: 1.3; }
+  .adm-products__list .adm-product-row:hover strong { color: var(--red-dark); }
+  .adm-products__list .adm-product-row > svg { display: none; }
+
+  /* Vendedores y categorías: tarjetas */
+  .adm-desk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; align-items: start; border: 0; }
+  .adm-desk-cards > li { padding: 8px 16px; border: 1px solid var(--line) !important; border-radius: 14px; }
+  .adm-desk-cards .adm-cash__thumb { width: 60px; height: 60px; }
+  .adm-desk-cards .adm-cash__edit { max-width: none; }
+  .adm-cash__edit { max-width: 480px; }
+
+  .adm-first-products { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; border: 0; }
+  .adm-first-products > li { border: 0 !important; }
+  .adm-first-products .adm-product-row { display: grid; align-content: start; gap: 8px; padding: 0; }
+  .adm-first-products .adm-product-row > img:first-child { width: 100%; height: auto; border-radius: 12px; aspect-ratio: 4 / 5; }
+  .adm-first-products .adm-product-row strong { display: block; line-height: 1.3; }
+  .adm-first-products .adm-product-row > svg { display: none; }
+
+  .adm-dialog.adm-cash-seller__sheet { inset: 0; height: fit-content; margin: auto; border-radius: 18px; }
+  .adm-cash-seller__sheet[open] { animation: none; }
+}
+
+@media (min-width: 1100px) {
+  .adm-desk-columns { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 32vw, 460px); gap: clamp(24px, 2.6vw, 44px); align-items: start; margin-top: 18px; }
+  .adm-desk-columns > :first-child > :first-child { margin-top: 0; }
+  .adm-cash-report--history .adm-period { grid-template-columns: minmax(0, 1fr) clamp(360px, 32vw, 460px); gap: 8px clamp(24px, 2.6vw, 44px); }
+  .adm-desk-side .adm-cash-report__table :is(th, td) { padding-inline: 4px; }
+  .adm-desk-side .adm-cash-report__table :is(th, td):first-child { padding-left: 0; }
+  .adm-desk-side .adm-cash-report__table :is(th, td):last-child { padding-right: 0; }
+  .adm-desk-side .adm-cash-report__table button { padding-inline: 10px; white-space: normal; }
+  .adm-desk-side { position: sticky; top: 20px; display: grid; max-height: calc(100dvh - 40px); align-content: start; gap: 26px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; overflow-y: auto; overscroll-behavior: contain; }
+  .adm-desk-side section + section { margin-top: 0; }
+  .adm-desk-side section > h2 { margin-bottom: 8px; font-size: 16px; }
+  .adm-desk-side__head { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; }
+  .adm-desk-side__head h2 { overflow-wrap: anywhere; }
+  .adm-desk-side__empty { padding: 48px 20px; color: var(--mute); text-align: center; }
+  .adm-desk-side:has(> .adm-desk-side__head) { gap: 10px; }
+  .adm-desk-side .adm-cash-detail { padding: 0; border: 0; }
+  .adm-desk-side .adm-client .adm-cash-detail { padding: 6px 0 18px; border-top: 1px solid var(--line); }
+  .adm-desk-side .adm-client { padding: 0; }
+  .adm-desk-side .adm-cash-report__totals { grid-template-columns: 1fr; }
+  .adm-desk-side .adm-cash-report__totals > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; }
+  .adm-desk-side .adm-cash-report__totals dt + dd { font-size: 20px; }
+  .adm-desk-side .adm-cash-report__totals dd:last-child:not(:nth-child(2)) { grid-column: 1 / -1; }
+  .adm-cash-report__sales > li:has(> [aria-expanded="true"]) { background: var(--soft); box-shadow: -12px 0 0 var(--soft), 12px 0 0 var(--soft); }
+  .adm-desk-side .adm-cash-report__sales > li:has(> [aria-expanded="true"]) { background: none; box-shadow: none; }
+  .adm-desk-columns > :first-child .adm-cash-report__expand { transform: rotate(-90deg); }
+  .adm-desk-columns > :first-child .adm-cash-report__sales button[aria-expanded="true"] .adm-cash-report__expand { background: var(--black); color: #fff; }
+  .adm-desk-columns > :first-child .adm-cash-report__sales button[aria-expanded="true"] .adm-cash-report__expand svg { transform: none; }
+
+  /* Caja: prendas y venta a la vez */
+  .adm-desk-sale { grid-template-columns: minmax(0, 1fr) clamp(390px, 33vw, 480px); }
+  .adm-desk-sale__pick { display: grid; gap: 16px; }
+  .adm-desk-sale__pick > h2 { margin-top: 10px; }
+  .adm-desk-sale .adm-cash__categories { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .adm-desk-sale .adm-cash__tile { grid-template-rows: 82px auto auto; min-height: 134px; }
+  .adm-desk-sale .adm-cash__tile--account { grid-template-rows: auto auto; }
+  .adm-desk-sale .adm-pick { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 18px 14px; margin: 0 !important; }
+  .adm-desk-sale .adm-pick li { border: 0; }
+  .adm-desk-sale .adm-pick button { position: relative; display: grid; align-content: start; gap: 8px; padding: 0; }
+  .adm-desk-sale .adm-pick img { width: 100%; height: auto; border-radius: 12px; aspect-ratio: 4 / 5; }
+  .adm-desk-sale .adm-pick strong { font-size: 14px; }
+  .adm-desk-sale .adm-pick svg { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 7px; border-radius: 50%; background: #fff; }
+  .adm-desk-sale .adm-pick button:hover svg { background: var(--red); color: #fff; }
+  .adm-desk-ticket { display: flex; max-height: max(420px, calc(100dvh - 124px)); min-height: min(520px, calc(100dvh - 124px)); flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+  .adm-desk-ticket:has(> .adm-desk-side__head) { gap: 0; }
+  .adm-desk-ticket > .adm-desk-side__head { flex: none; padding: 14px 20px 10px; }
+  .adm-desk-ticket > .adm-cash-seller { flex: none; margin: 0 20px; }
+  .adm-desk-ticket__body { display: grid; flex: 1; align-content: start; gap: 14px; padding: 14px 20px 20px; overflow-y: auto; overscroll-behavior: contain; }
+  .adm-desk-ticket__body section { display: grid; gap: 10px; }
+  .adm-desk-ticket__body section > .adm-cash__customer { margin: 0; }
+  .adm-desk-ticket > .adm-desk-side__empty { margin: auto; }
+  .adm-desk-ticket__body .adm-cash__fields:not([hidden]) { padding: 0; }
+  .adm-desk-ticket__body .adm-cash__lines li:first-child { border-top: 0; padding-top: 0; }
+  .adm-desk-ticket__body .adm-quantity { grid-template-columns: 34px 22px 34px; }
+  .adm-desk-ticket__body .adm-cash__line-price { flex-basis: 112px; }
+  .adm-desk-ticket__foot { display: grid; flex: none; gap: 10px; padding: 12px 20px 18px; border-top: 1px solid var(--line); }
+  .adm-desk-ticket__foot > p:first-child { display: flex; align-items: baseline; justify-content: space-between; color: var(--mute); }
+  .adm-desk-ticket__foot strong { color: var(--black); font: 800 28px/1.1 "Manrope", sans-serif; letter-spacing: -.03em; }
+  .adm-desk-ticket__foot .adm-btn { min-height: 52px; border-radius: 13px; font-size: 16px; }
+
+  /* Promociones: banner y destacados lado a lado */
+  .adm-promos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 44px; align-items: start; }
+  .adm-promos > .adm-head { grid-column: 1 / -1; margin: 0; }
+  .adm-main .adm-promos > section { margin: 0; }
+  .adm-promos .adm-waiting li { flex-wrap: wrap; }
+  .adm-promos .adm-waiting .adm-actions { width: 100%; }
+}

@@ -67,15 +67,16 @@ En **Ventas** se registra lo que se vende en la tienda o por WhatsApp:
 - **Ajustes** agrega descuento y envío. El cliente puede ser genérico o personalizado, y el cobro admite efectivo (con cambio), transferencia o tarjeta.
 - **Vendedores** y **Productos → Categorías de caja** administran a quienes venden y los nombres, precios y fotos de la caja.
 - **Historial** muestra lo vendido, el dinero recibido y lo que deben, por día, semana o mes, y descarga un archivo para Excel. Desde cada venta se cobra el saldo, se imprime el recibo (80 mm), se envía por WhatsApp o se anula.
+- **Clientes** reúne las compras de cada persona a la que se le guardaron datos: contacto, total, saldo y cada venta con su fecha. **Descargar Excel** genera un `.xlsx` con tres hojas (Clientes, Ventas y Prendas); también se puede descargar el de una sola persona. En celular está dentro de **Más**.
 - Anular no borra la venta: registra la devolución del dinero con la fecha del día. Para un cambio de prenda, anula la venta y registra la nueva.
 
 Las ventas se guardan en Netlify Blobs (almacén `catalog-501-sales`, un documento por mes) y solo se consultan con la clave del panel. Las registradas en `localhost` quedan en ese computador, separadas de las del sitio publicado. El módulo no controla inventario y el recibo no reemplaza la factura electrónica.
 
 ### Configuración de Netlify
 
-En el proyecto `501m` de Netlify, crea la variable de entorno `CATALOG_ADMIN_PASSWORD` con una clave larga y privada (mínimo 16 caracteres recomendado), disponible para **Functions**, y haz un nuevo despliegue. No guardes la clave en el repositorio ni como variable `VITE_`: `/admin` la envía por HTTPS a la función y la mantiene solo en memoria durante la sesión. Las nuevas publicaciones aparecen sin hacer otro despliegue. Las funciones están en `netlify/functions/`. Para activar Supabase y R2, añade también las variables de la [guía de conexión](docs/SUPABASE.md).
+El sitio publicado es `almacen501.netlify.app`. En el proyecto `almacen501` de Netlify, crea la variable de entorno `CATALOG_ADMIN_PASSWORD` con una clave larga y privada (mínimo 16 caracteres recomendado), disponible para **Functions**, y haz un nuevo despliegue. No guardes la clave en el repositorio ni como variable `VITE_`: `/admin` la envía por HTTPS a la función y la mantiene solo en memoria durante la sesión. Las nuevas publicaciones aparecen sin hacer otro despliegue. Las funciones están en `netlify/functions/`. Para activar Supabase y R2, añade también las variables de la [guía de conexión](docs/SUPABASE.md).
 
-Para probar el administrador sin clave en tu computador, ejecuta `npm run dev` y abre `http://localhost:5173/admin`. Ese comando inicia la tienda y las funciones de Netlify (Vite usa el puerto interno 5184); Netlify Blobs usa un almacén local de prueba. Si ya tienes abierto el servidor anterior, detenlo con Ctrl+C antes de volver a ejecutar el comando. En la URL pública `501m.netlify.app`, la publicación sigue bloqueada hasta configurar `CATALOG_ADMIN_PASSWORD`.
+Para probar el administrador sin clave en tu computador, ejecuta `npm run dev` y abre `http://localhost:5173/admin`. Ese comando inicia la tienda y las funciones de Netlify (Vite usa el puerto interno 5184); Netlify Blobs usa un almacén local de prueba. Si ya tienes abierto el servidor anterior, detenlo con Ctrl+C antes de volver a ejecutar el comando. En la URL pública, `/admin` siempre pide la clave guardada en `CATALOG_ADMIN_PASSWORD`; si esa variable no existe, queda bloqueado.
 
 ## Revisión de una carpeta de fotos
 

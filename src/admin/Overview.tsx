@@ -18,7 +18,7 @@ export default function Overview({ products, promotions, onEdit, onFilter }: { p
     </div>
     {products.length > 0 && <section aria-label="Primeras prendas del catálogo">
       <h2>Primeras prendas del catálogo</h2>
-      <ul className="adm-cash__people">{products.slice(0, 5).map((product) => <li key={product.reference}>
+      <ul className="adm-cash__people adm-first-products">{products.slice(0, 5).map((product) => <li key={product.reference}>
         <button className="adm-cash__row adm-product-row" type="button" onClick={() => onEdit(product)} aria-label={`Editar ${product.name}`}>
           <img src={product.image} alt="" loading="lazy" /><span><strong>{product.name}</strong><small>{product.reference}</small></span><ArrowRight size={18} aria-hidden="true" />
         </button>

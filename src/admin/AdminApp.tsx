@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowRight, Ellipsis, ExternalLink, Eye, EyeOff, LayoutDashboard, LogOut, Package, ReceiptText, RefreshCw, UsersRound, X } from "lucide-react";
+import { ArrowRight, Contact, Ellipsis, ExternalLink, Eye, EyeOff, LayoutDashboard, LogOut, Megaphone, Package, ReceiptText, RefreshCw, Store, UsersRound, X } from "lucide-react";
 import type { Product } from "../data";
 import type { Promotion } from "../promotions";
 import { adminRequest, errorText, type Campaigns, type Catalog } from "./api";
+import Clients from "./Clients";
 import Overview from "./Overview";
 import Products, { type Filters } from "./Products";
 import ProductEditor from "./ProductEditor";
@@ -17,6 +18,7 @@ import Upload from "./Upload";
 import { useConfirm } from "./ui";
 import "./admin.css";
 import "./cash.css";
+import "./desk.css";
 
 export type Notify = (text: string, tone?: "ok" | "error") => void;
 
@@ -26,6 +28,12 @@ const sections = [
   { hash: "#productos", label: "Productos", icon: Package },
   { hash: "#vendedores", label: "Vendedores", icon: UsersRound },
   { hash: "#mas", label: "Más", icon: Ellipsis },
+];
+// En el celular estas secciones se abren desde "Más"; en computador tienen su lugar en el menú.
+const extraSections = [
+  { hash: "#clientes", label: "Clientes", icon: Contact },
+  { hash: "#promociones", label: "Promociones", icon: Megaphone },
+  { hash: "#tienda", label: "Tienda", icon: Store },
 ];
 
 function Login({ onEnter }: { onEnter: (password: string) => void }) {
@@ -84,7 +92,7 @@ function Panel({ password, onLogout }: { password: string; onLogout?: () => void
   const { hash, search } = useLocation();
   const history = hash === "#historial" || hash === "#por-cobrar";
   const activeSection = history ? "#ventas" : ["#agregar", "#categorias-caja"].includes(hash) ? "#productos"
-    : ["#promociones", "#tienda"].includes(hash) ? "#mas" : hash;
+    : extraSections.some((item) => item.hash === hash) ? "#mas" : hash;
   const current = sections.find((item) => item.hash === activeSection) ?? sections[0];
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [campaigns, setCampaigns] = useState<Campaigns | null>(null);
@@ -155,7 +163,7 @@ function Panel({ password, onLogout }: { password: string; onLogout?: () => void
     <header className="adm-rail">
       <Link to="/admin" className="adm-rail__brand" aria-label="501, ir al resumen">501{cashRoute && <span className="adm-rail__cash-label" aria-hidden="true">Caja</span>}</Link>
       {showCashHeader && <div className="adm-rail__cash-seller" ref={setCashHeader} />}
-      <nav aria-label="Secciones del administrador">{sections.map((item) => <Link key={item.label} to={`/admin${item.hash}`} aria-current={item === current ? "page" : undefined}>
+      <nav aria-label="Secciones del administrador">{[...sections, ...extraSections].map((item) => <Link key={item.label} to={`/admin${item.hash}`} className={item.hash === "#mas" ? "adm-nav-phone" : extraSections.includes(item) ? "adm-nav-desk" : undefined} aria-current={item === current || item.hash === hash ? "page" : undefined}>
         <item.icon size={20} /><span>{item.label}</span>{item.hash === "#productos" && pendingDrafts > 0 && <b aria-label={`${pendingDrafts} sin publicar`}>{pendingDrafts}</b>}
       </Link>)}</nav>
       <div className={`adm-rail__foot ${showCashHeader ? "adm-rail__foot--cash" : ""}`}>
@@ -179,7 +187,9 @@ function Panel({ password, onLogout }: { password: string; onLogout?: () => void
       {ready && hash === "#productos" && <Products products={products} filters={filters} onFilters={setFilters} onEdit={setEditing} />}
       {ready && hash === "#categorias-caja" && <CashCategorySettings book={book} password={password} save={(id: string, category: SaleCategory) => saveSalesSettings("sale-category-save", { id, ...category })} />}
       {ready && hash === "#vendedores" && <Sellers sellers={book.sellers ?? []} save={saveSeller} />}
+      {ready && hash === "#clientes" && <Clients password={password} ask={ask} notify={notify} reload={reload} />}
       {ready && hash === "#mas" && <section className="adm-cash"><h1>Más</h1><div className="adm-cash__people">
+        <Link className="adm-cash__row" to="/admin#clientes"><strong>Clientes</strong><ArrowRight size={18} aria-hidden="true" /></Link>
         <Link className="adm-cash__row" to="/admin#promociones"><strong>Promociones</strong><ArrowRight size={18} aria-hidden="true" /></Link>
         <Link className="adm-cash__row" to="/admin#tienda"><strong>Estado de la tienda</strong><ArrowRight size={18} aria-hidden="true" /></Link>
       </div></section>}

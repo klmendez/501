@@ -30,7 +30,7 @@ export function Sellers({ sellers, save }: { sellers: Seller[]; save: (seller: S
       {problem && <p className="adm-problem" role="alert">{problem}</p>}
       <div className="adm-actions"><button className="adm-btn adm-btn--primary" disabled={busy}>{busy ? "Guardando…" : "Guardar"}</button><button className="adm-btn" type="button" disabled={busy} onClick={() => setEdit(null)}>Cancelar</button></div>
     </form>}
-    <ul className="adm-cash__people">{sellers.map((seller) => <li key={seller.id}>
+    <ul className="adm-cash__people adm-desk-cards">{sellers.map((seller) => <li key={seller.id}>
       <div className="adm-cash__row">
         <span><strong>{seller.name}</strong><small>{seller.active ? "Activo" : "Inactivo"}</small></span>
         <button type="button" className="adm-btn adm-btn--filled" disabled={busy} onClick={() => { setProblem(""); setEdit(edit?.id === seller.id ? null : { ...seller, update: true }); }}>Editar<span className="adm-hidden"> {seller.name}</span></button>
@@ -71,7 +71,7 @@ export function CashCategorySettings({ book, password, save }: { book: SalesBook
   };
   return <section className="adm-cash adm-cash__settings">
     <div className="adm-head"><h1>Categorías de caja</h1><Link className="adm-btn" to="/admin#productos">Productos</Link></div>
-    <ul className="adm-cash__people">{cashCategories(book).map((category) => <li key={category.id}>
+    <ul className="adm-cash__people adm-desk-cards">{cashCategories(book).map((category) => <li key={category.id}>
       <div className="adm-cash__row">
         {category.image && <img className="adm-cash__thumb" src={category.image} alt="" />}
         <span><strong>{category.name}</strong><small>{category.price ? `Precio sugerido ${cop(category.price)}` : category.suggested ? `Último precio ${cop(category.suggested)}` : "Precio por confirmar"}</small></span>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, DollarSign, MessageCircle, Minus, Plus, Printer, Search, Trash2 } from "lucide-react";
 import type { Product } from "../data";
@@ -10,6 +10,7 @@ import Receipt from "./Receipt";
 import { balanceOf, cop, emailPattern, receiptLink, type Customer, type Sale, type SaleItem, type SalesBook, type Seller } from "./sales";
 import { Choice, MoneyInput, type Ask } from "./ui";
 import SellerPicker from "./SellerPicker";
+import { useDesk } from "./useDesk";
 
 type Line = Omit<SaleItem, "reference"> & { key: string; product?: Product };
 type Stage = "pick" | "review" | "customer" | "pay";
@@ -34,6 +35,7 @@ export default function SaleForm({ password, products, book, ask, reload, onPend
   active: boolean;
 }) {
   const mobile = useSyncExternalStore(watchMobileCash, isMobileCash, () => false);
+  const desk = useDesk();
   const [sellerId, setSellerId] = useState("");
   const [sellerOpen, setSellerOpen] = useState(false);
   const [stage, setStage] = useState<Stage>("pick");
@@ -61,6 +63,7 @@ export default function SaleForm({ password, products, book, ask, reload, onPend
   const [printing, setPrinting] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const customerName = useRef<HTMLInputElement>(null);
+  const ticket = useRef<HTMLElement>(null);
   const attempt = useRef({ body: "", id: "" });
   const saving = useRef(false);
 
@@ -75,7 +78,7 @@ export default function SaleForm({ password, products, book, ask, reload, onPend
   useEffect(() => { onPending(hasDraft); }, [hasDraft, onPending]);
   useEffect(() => { if (!active) setSellerOpen(false); }, [active]);
 
-  const matching = catalogOpen ? products.filter((product) => {
+  const matching = catalogOpen || desk ? products.filter((product) => {
     const label = plain(`${product.name} ${product.reference} ${product.brand} ${product.category}`);
     return plain(query).split(/\s+/).every((word) => label.includes(word));
   }) : [];
@@ -95,6 +98,7 @@ export default function SaleForm({ password, products, book, ask, reload, onPend
   const showStage = (next: Stage) => {
     setStage(next);
     setProblem("");
+    if (desk) return;
     requestAnimationFrame(() => {
       heading.current?.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -103,6 +107,9 @@ export default function SaleForm({ password, products, book, ask, reload, onPend
   const previousStage = { pick: "pick", review: "pick", customer: "review", pay: "customer" } as const;
   const addLine = (incoming: Omit<Line, "key" | "quantity">) => {
     const key = crypto.randomUUID();
+    if (account) { setAccount(false); setAccountAmount(0); }
+    // En computador la venta está al lado: si falta el precio, queda listo para escribirlo.
+    if (desk && !incoming.price) requestAnimationFrame(() => ticket.current?.querySelector<HTMLInputElement>(".adm-cash__lines li:last-child .adm-cash__line-price input")?.focus());
     setLines((current) => {
       const existing = current.find((item) => item.categoryId === incoming.categoryId && item.product?.reference === incoming.product?.reference
         && item.name === incoming.name && item.price === incoming.price && item.color === incoming.color && item.size === incoming.size);
@@ -180,25 +187,25 @@ export default function SaleForm({ password, products, book, ask, reload, onPend
     : customer.phone.trim() && !/^3\d{9}$/.test(contact.phone) ? "Revisa el celular del cliente."
     : contact.email && !emailPattern.test(contact.email) ? "Revisa el correo del cliente."
     : contact.document && !/^\d{1,15}$/.test(contact.document) ? "Escribe la cédula en números." : "";
-  const toPayment = () => {
-    if (contactIssue) {
-      if (customerView === "lookup") {
-        setProblem(!canSearch ? "Busca un cliente o elige Genérico." : suggestions.length ? "Selecciona un cliente de la lista." : "Toca Agregar datos para registrarlo.");
-      } else {
-        if (customerView === "selected") setCustomerView("edit");
-        setProblem(contactIssue);
-      }
-      return;
+  const showContactIssue = () => {
+    if (customerView === "lookup") {
+      setProblem(!canSearch ? "Busca un cliente o elige Genérico." : suggestions.length ? "Selecciona un cliente de la lista." : "Toca Agregar datos para registrarlo.");
+    } else {
+      if (customerView === "selected") setCustomerView("edit");
+      setProblem(contactIssue);
     }
+  };
+  const toPayment = () => {
+    if (contactIssue) { showContactIssue(); return; }
     showStage("pay");
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (saving.current) return;
     const issue = reviewProblem();
-    if (issue) { showStage("review"); setProblem(issue); return; }
+    if (issue) { showStage("review"); if (discount > subtotal || (shipping === "envio" && !delivery.address.trim())) setAdjustmentsOpen(true); setProblem(issue); return; }
     if (!seller) { setSellerOpen(true); setProblem("Selecciona quién realizó la venta."); return; }
-    if (contactIssue) { showStage("customer"); if (customerView === "selected") setCustomerView("edit"); setProblem(contactIssue); return; }
+    if (contactIssue) { showStage("customer"); showContactIssue(); return; }
     const paymentIssue = paymentProblem(payment, total, false);
     if (paymentIssue) { setProblem(paymentIssue); return; }
     const sale = {
@@ -318,23 +325,12 @@ export default function SaleForm({ password, products, book, ask, reload, onPend
     </div>}
   </li>)}</ul>;
 
-  return <form className={`adm-cash adm-cash--${stage} ${hasSale ? "adm-cash--with-footer" : ""}`} onSubmit={stage === "pay" ? (event) => void save(event) : (event) => event.preventDefault()} onKeyDown={(event) => {
-    if (event.key === "Enter" && event.target instanceof HTMLInputElement && ["text", "tel", "email", "search"].includes(event.target.type)) event.preventDefault();
-  }} noValidate>
-    <fieldset disabled={busy} className="adm-cash__body">
-      <div className={`adm-cash__heading ${stage === "pick" && !account ? "adm-cash__heading--pick" : ""}`}>
-        {stage !== "pick" && <button type="button" className="adm-btn adm-btn--filled adm-btn--icon" aria-label="Volver al paso anterior" onClick={() => showStage(previousStage[stage])}><ArrowLeft size={21} /></button>}
-        <h2 tabIndex={-1} ref={heading}>{stage === "pick" ? "¿Qué vas a vender?" : stage === "pay" ? "Cobro" : stage === "customer" ? "Cliente" : account ? "Cuenta completa" : "Tu venta"}</h2>
-        {hasSale && stage !== "pick" && <button type="button" className="adm-btn adm-btn--filled adm-btn--soft-danger" onClick={() => void empty()}>Vaciar</button>}
-      </div>
-      {active && (mobile && header ? createPortal(sellerPicker, header) : sellerPicker)}
-      {stage === "pick" && <>
-        {!account && <>
-          <div className="adm-cash__search-row">
+
+  const searchRow = <div className="adm-cash__search-row">
             <label className="adm-search adm-cash__search"><Search size={18} aria-hidden="true" /><input type="search" aria-label="Buscar en el catálogo" placeholder="Buscar en el catálogo" value={query} onFocus={() => setCatalogOpen(true)} onChange={(event) => { setQuery(event.target.value); setLimit(PAGE); }} /></label>
             {catalogOpen && <button type="button" className="adm-btn adm-btn--filled" aria-label="Cerrar catálogo" onClick={() => { setCatalogOpen(false); setQuery(""); }}>Cerrar</button>}
-          </div>
-          {catalogOpen ? <div>
+          </div>;
+  const productList = <>
             {matching.length ? <ul className="adm-pick">{matching.slice(0, limit).map((product) => {
               const price = book.prices[product.reference] || categories.find((item) => item.catalog === product.category)?.suggested || 0;
               return <li key={product.reference}><button type="button" onClick={() => addLine({ product, name: product.name, price, size: "", color: product.colors.length === 1 ? product.colors[0] : "" })}>
@@ -342,47 +338,29 @@ export default function SaleForm({ password, products, book, ask, reload, onPend
               </button></li>;
             })}</ul> : <p className="adm-note">No hay coincidencias.</p>}
             {matching.length > limit && <button type="button" className="adm-btn adm-btn--filled adm-btn--full" aria-label="Ver más prendas" onClick={() => setLimit(limit + PAGE)}>Más</button>}
-          </div> : <div className="adm-cash__categories" role="group" aria-label="Categorías de caja">
+  </>;
+  const tiles = <div className="adm-cash__categories" role="group" aria-label="Categorías de caja">
             {categories.map(quickCategory)}
             {accountTile}
             <button className="adm-cash__tile" type="button" aria-label="Otra prenda" aria-expanded={other} onClick={() => setOther(!other)}><Plus size={24} aria-hidden="true" /><strong>Otra</strong></button>
-          </div>}
-          {other && !catalogOpen && <div className="adm-inline adm-field">
+          </div>;
+  const otherField = <div className="adm-inline adm-field">
             <input aria-label="Nombre de la prenda" placeholder="Nombre de la prenda" maxLength={120} value={otherName} onChange={(event) => setOtherName(event.target.value)} />
             <button type="button" className="adm-btn adm-btn--filled" onClick={() => {
               addLine({ name: otherName.trim() || "Prenda", price: 0, size: "", color: "" });
               setOtherName(""); setOther(false);
             }}>Agregar</button>
-          </div>}
-          {lines.length > 0 && <div className="adm-cash__current">
-            <div className="adm-cash__current-head"><h3>Venta actual</h3><button type="button" className="adm-btn adm-btn--filled adm-btn--soft-danger" onClick={() => void empty()}>Vaciar</button></div>
-            {lineList(false)}
-          </div>}
-        </>}
-        {account && <div className="adm-actions">
-          <button type="button" className="adm-btn adm-btn--filled" aria-label="Editar cuenta completa" onClick={() => showStage("review")}>Editar</button>
-          <button type="button" className="adm-btn adm-btn--filled" aria-label="Volver a seleccionar prendas" onClick={() => { setAccount(false); setAccountAmount(0); }}>Prendas</button>
-        </div>}
-      </>}
-      {stage === "review" && <>
-        {account ? <MoneyInput label="Valor de la cuenta" value={accountAmount} onChange={(value) => { setAccountAmount(value); setProblem(""); }} /> : lineList(true)}
-        {!account && <>
-          <div className="adm-actions">
-            <button type="button" className="adm-btn adm-btn--filled" aria-label="Agregar otra prenda" onClick={() => showStage("pick")}><Plus size={16} />Agregar</button>
-            <button type="button" className="adm-btn adm-btn--filled" aria-label="Descuento y entrega" aria-expanded={adjustmentsOpen} aria-controls="cash-adjustments" onClick={() => setAdjustmentsOpen(!adjustmentsOpen)}>Ajustes<ChevronDown size={15} aria-hidden="true" /></button>
-          </div>
-          <div id="cash-adjustments" className="adm-cash__fields" hidden={!adjustmentsOpen}>
+          </div>;
+  const adjustmentFields = <div id="cash-adjustments" className="adm-cash__fields" hidden={!adjustmentsOpen}>
             <Choice label="Entrega" value={shipping} options={[{ value: "tienda", label: "En tienda" }, { value: "envio", label: "Envío" }]} onChange={(value) => { setShipping(value); setProblem(""); }} />
             {shipping === "envio" && <div className="adm-field"><label htmlFor="sale-address">Dirección y barrio</label><input id="sale-address" maxLength={200} value={delivery.address} onChange={(event) => { setDelivery({ ...delivery, address: event.target.value }); setProblem(""); }} /></div>}
             <div className="adm-pair">
               <MoneyInput label="Descuento" value={discount} onChange={(value) => { setDiscount(value); setProblem(""); }} />
               {shipping === "envio" && <MoneyInput label="Valor del envío" value={delivery.cost} onChange={(cost) => { setDelivery({ ...delivery, cost }); setProblem(""); }} />}
             </div>
-          </div>
-        </>}
-      </>}
-      {stage === "pay" && <PaymentFields draft={payment} due={total} partial={false} onChange={(value) => { setPayment(value); setProblem(""); }} />}
-      {stage === "customer" && <>
+          </div>;
+  const paymentFields = <PaymentFields draft={payment} due={total} partial={false} onChange={(value) => { setPayment(value); setProblem(""); }} />;
+  const customerFields = <>
         <Choice label="Tipo de cliente" hideLabel value={customerType} options={[{ value: "generic", label: "Genérico" }, { value: "personal", label: "Personalizado" }]} onChange={(value) => { setCustomerType(value); setProblem(""); }} />
         {customerType === "generic" ? <p className="adm-note">Consumidor final</p> : <div className="adm-cash__customer">
           {customerView === "lookup" && <label className="adm-search adm-cash__search"><Search size={18} aria-hidden="true" />
@@ -415,7 +393,79 @@ export default function SaleForm({ password, products, book, ask, reload, onPend
               <div className="adm-field"><label htmlFor="cash-email">Correo</label><input id="cash-email" autoComplete="off" type="email" maxLength={254} value={customer.email} onChange={(event) => editCustomer("email", event.target.value)} /></div>
             </div>}
         </div>}
+  </>;
+  const submitForm = (event: FormEvent) => stage === "pay" || desk ? void save(event) : event.preventDefault();
+  const ignoreEnter = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement && ["text", "tel", "email", "search"].includes(event.target.type)) event.preventDefault();
+  };
+
+  // Computador: prendas a la izquierda y la venta completa, siempre a la vista, a la derecha.
+  if (desk) return <form className="adm-cash" onSubmit={submitForm} onKeyDown={ignoreEnter} noValidate>
+    <fieldset disabled={busy} className="adm-desk-columns adm-desk-sale">
+      <div className="adm-desk-sale__pick">
+        {searchRow}
+        {!query.trim() && <>{tiles}{other && otherField}<h2>Del catálogo</h2></>}
+        {productList}
+      </div>
+      <aside ref={ticket} className="adm-desk-side adm-desk-ticket" aria-label="Venta actual">
+        <header className="adm-desk-side__head"><h2>Venta actual</h2>{hasSale && <button type="button" className="adm-btn adm-btn--filled adm-btn--soft-danger" onClick={() => void empty()}>Vaciar</button>}</header>
+        {active && sellerPicker}
+        {hasSale ? <div className="adm-desk-ticket__body">
+          {account ? <MoneyInput label="Valor de la cuenta" value={accountAmount} onChange={(value) => { setAccountAmount(value); setProblem(""); }} /> : <>
+            {lineList(true)}
+            <button type="button" className="adm-btn adm-btn--filled adm-btn--full" aria-expanded={adjustmentsOpen} aria-controls="cash-adjustments" onClick={() => setAdjustmentsOpen(!adjustmentsOpen)}>Descuento y entrega<ChevronDown size={15} aria-hidden="true" /></button>
+            {adjustmentFields}
+          </>}
+          <section><h3>Cliente</h3>{customerFields}</section>
+          <section>{paymentFields}</section>
+        </div> : <p className="adm-desk-side__empty">Toca una prenda para empezar la venta.</p>}
+        {hasSale && <footer className="adm-desk-ticket__foot">
+          <p aria-live="polite"><span>{saleCount}</span><strong>{cop(total)}</strong></p>
+          {problem && <p className="adm-problem" role="alert">{problem}</p>}
+          {seller ? <button key="save" type="submit" className="adm-btn adm-btn--primary adm-btn--full">{busy ? "Registrando…" : "Registrar venta"}</button>
+            : <button key="seller" type="button" className="adm-btn adm-btn--primary adm-btn--full" onClick={() => setSellerOpen(true)}>Elegir vendedor</button>}
+        </footer>}
+      </aside>
+    </fieldset>
+  </form>;
+
+  return <form className={`adm-cash adm-cash--${stage} ${hasSale ? "adm-cash--with-footer" : ""}`} onSubmit={submitForm} onKeyDown={ignoreEnter} noValidate>
+    <fieldset disabled={busy} className="adm-cash__body">
+      <div className={`adm-cash__heading ${stage === "pick" && !account ? "adm-cash__heading--pick" : ""}`}>
+        {stage !== "pick" && <button type="button" className="adm-btn adm-btn--filled adm-btn--icon" aria-label="Volver al paso anterior" onClick={() => showStage(previousStage[stage])}><ArrowLeft size={21} /></button>}
+        <h2 tabIndex={-1} ref={heading}>{stage === "pick" ? "¿Qué vas a vender?" : stage === "pay" ? "Cobro" : stage === "customer" ? "Cliente" : account ? "Cuenta completa" : "Tu venta"}</h2>
+        {hasSale && stage !== "pick" && <button type="button" className="adm-btn adm-btn--filled adm-btn--soft-danger" onClick={() => void empty()}>Vaciar</button>}
+      </div>
+      {active && (mobile && header ? createPortal(sellerPicker, header) : sellerPicker)}
+      {stage === "pick" && <>
+        {!account && <>
+          {searchRow}
+          {catalogOpen ? <div>
+            {productList}
+          </div> : tiles}
+          {other && !catalogOpen && otherField}
+          {lines.length > 0 && <div className="adm-cash__current">
+            <div className="adm-cash__current-head"><h3>Venta actual</h3><button type="button" className="adm-btn adm-btn--filled adm-btn--soft-danger" onClick={() => void empty()}>Vaciar</button></div>
+            {lineList(false)}
+          </div>}
+        </>}
+        {account && <div className="adm-actions">
+          <button type="button" className="adm-btn adm-btn--filled" aria-label="Editar cuenta completa" onClick={() => showStage("review")}>Editar</button>
+          <button type="button" className="adm-btn adm-btn--filled" aria-label="Volver a seleccionar prendas" onClick={() => { setAccount(false); setAccountAmount(0); }}>Prendas</button>
+        </div>}
       </>}
+      {stage === "review" && <>
+        {account ? <MoneyInput label="Valor de la cuenta" value={accountAmount} onChange={(value) => { setAccountAmount(value); setProblem(""); }} /> : lineList(true)}
+        {!account && <>
+          <div className="adm-actions">
+            <button type="button" className="adm-btn adm-btn--filled" aria-label="Agregar otra prenda" onClick={() => showStage("pick")}><Plus size={16} />Agregar</button>
+            <button type="button" className="adm-btn adm-btn--filled" aria-label="Descuento y entrega" aria-expanded={adjustmentsOpen} aria-controls="cash-adjustments" onClick={() => setAdjustmentsOpen(!adjustmentsOpen)}>Ajustes<ChevronDown size={15} aria-hidden="true" /></button>
+          </div>
+          {adjustmentFields}
+        </>}
+      </>}
+      {stage === "pay" && paymentFields}
+      {stage === "customer" && customerFields}
     </fieldset>
     {hasSale && <footer className="adm-cash__footer">
       {problem && <p className="adm-problem" role="alert">{problem}</p>}
