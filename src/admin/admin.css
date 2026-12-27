@@ -9,6 +9,7 @@
   font-size: 15px;
   line-height: 1.5;
 }
+body:has(.adm) { background: #fff; }
 .adm *, .adm-dialog * { min-width: 0; }
 .adm :is(h1, h2, h3) { font-family: "Manrope", sans-serif; text-wrap: balance; }
 .adm h1 { font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: -.035em; }
@@ -301,6 +302,8 @@ html:has(.adm-dialog[open]) { overflow: hidden; }
   .adm-head > .adm-actions { max-width: 100%; }
   :is(.adm-head, .adm-waiting) .adm-actions > :not(.adm-btn--icon) { flex: 1 1 0; min-width: max-content; padding-inline: 10px; }
   .adm-publish { bottom: calc(70px + env(safe-area-inset-bottom)); gap: 10px; padding: 10px 10px 10px 16px; }
+  [data-keyboard] .adm-rail nav { display: none; }
+  [data-keyboard] .adm-publish { bottom: 8px; }
   .adm-publish strong { font-size: 15px; }
   .adm-publish p:not(.adm-problem, .adm-publish__busy) { display: none; }
   .adm-publish .adm-btn:not(.adm-btn--primary) { width: 44px; padding: 0; gap: 0; font-size: 0; }

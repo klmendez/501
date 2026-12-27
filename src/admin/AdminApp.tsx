@@ -19,6 +19,7 @@ import { useConfirm } from "./ui";
 import "./admin.css";
 import "./cash.css";
 import "./desk.css";
+import { useKeyboard } from "./useKeyboard";
 
 export type Notify = (text: string, tone?: "ok" | "error") => void;
 
@@ -77,6 +78,7 @@ function Login({ onEnter }: { onEnter: (password: string) => void }) {
 }
 
 export default function AdminApp() {
+  useKeyboard();
   const local = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
   const [password, setPassword] = useState<string | null>(local ? "" : null);
   useEffect(() => {

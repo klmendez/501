@@ -341,6 +341,9 @@
     margin: 0;
     padding: 7px 16px;
   }
+  [data-keyboard] .adm-cash__footer { bottom: 0; border-top: 1px solid var(--line); }
+  /* El aviso de Netlify flota en esa esquina y taparía el botón: ahí el pie sigue al contenido. */
+  [data-keyboard]:has(script[data-nf-variant]) .adm-cash__footer { position: static; margin: 14px -16px 0; }
   .adm-cash-report__totals { grid-template-columns: 1fr; }
   .adm-cash-report__totals > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 8px; }
   .adm-cash-report__totals dd:last-child:not(:nth-child(2)) { grid-column: 1 / -1; }
